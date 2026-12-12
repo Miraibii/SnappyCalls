@@ -1,0 +1,20 @@
+<Project Sdk="Dalamud.NET.Sdk/15.0.0">
+  <PropertyGroup>
+    <Version>0.6.0.0</Version>
+    <AssemblyName>SnappyCalls</AssemblyName>
+    <RootNamespace>SnappyCalls</RootNamespace>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryType>git</RepositoryType>
+    <OutputPath>bin\$(Configuration)\</OutputPath>
+    <Use_DalamudPackager>true</Use_DalamudPackager>
+    <Description>Configurable encounter callouts, presets and a bounded live event timeline.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\*.png" />
+  </ItemGroup>
+</Project>

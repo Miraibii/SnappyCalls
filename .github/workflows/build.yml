@@ -1,0 +1,41 @@
+name: Build and test
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Restore, build, test and verify package
+        shell: pwsh
+        run: ./scripts/Build.ps1 -DownloadDalamud
+      - name: Test release packaging rules
+        shell: pwsh
+        run: ./scripts/Test-Publishing.ps1 -ArchivePath artifacts/latest.zip
+      - name: Upload verified artifacts
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: SnappyCalls-build
+          path: artifacts/*
+          if-no-files-found: error
+          retention-days: 14

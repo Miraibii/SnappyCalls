@@ -1,0 +1,559 @@
+{
+  "run": 2,
+  "SourceKind": "Existing BossMod numeric operations, resampled at 50ms; not a new memory or native-chat capture",
+  "baselineMarker": 218,
+  "baselineWasPlayer": true,
+  "observedPullToP4Seconds": 739.8703141999999,
+  "offset": 0,
+  "SourceFileSha256": "FEE7D101711442A4CD0F055DB52EAE20C7CAA76CCF8E13134592823E77442048",
+  "solved": [
+    {
+      "Key": "gaze:0",
+      "Text": "[1st] Gaze - Look",
+      "ObservedAtSeconds": 10.150000499999805
+    },
+    {
+      "Key": "inferno",
+      "Text": "Inferno - Donut (STAY)",
+      "ObservedAtSeconds": 15.200000499999987
+    },
+    {
+      "Key": "gaze:1",
+      "Text": "[2nd] Gaze - Look Away",
+      "ObservedAtSeconds": 25.10000050000008
+    },
+    {
+      "Key": "tsunami",
+      "Text": "Tsunami - Donut (STAY)",
+      "ObservedAtSeconds": 30.150000499999805
+    },
+    {
+      "Key": "thunder",
+      "Text": "Thunder - FAKE",
+      "ObservedAtSeconds": 102.60000050000008
+    },
+    {
+      "Key": "ice",
+      "Text": "Ice - FAKE",
+      "ObservedAtSeconds": 102.60000050000008
+    }
+  ],
+  "requested": [
+    {
+      "ObservedAtSeconds": 10.150000499999805,
+      "EchoRequestedAtSeconds": 10.150000499999805,
+      "Text": "[1st] Gaze - Look",
+      "Destination": "SimulatedPartyRequest"
+    },
+    {
+      "ObservedAtSeconds": 15.200000499999987,
+      "EchoRequestedAtSeconds": 15.200000499999987,
+      "Text": "Inferno - Donut (STAY)",
+      "Destination": "SimulatedPartyRequest"
+    },
+    {
+      "ObservedAtSeconds": 25.10000050000008,
+      "EchoRequestedAtSeconds": 25.10000050000008,
+      "Text": "[2nd] Gaze - Look Away",
+      "Destination": "SimulatedPartyRequest"
+    },
+    {
+      "ObservedAtSeconds": 30.150000499999805,
+      "EchoRequestedAtSeconds": 30.150000499999805,
+      "Text": "Tsunami - Donut (STAY)",
+      "Destination": "SimulatedPartyRequest"
+    },
+    {
+      "ObservedAtSeconds": 102.60000050000008,
+      "EchoRequestedAtSeconds": 102.60000050000008,
+      "Text": "Thunder - FAKE",
+      "Destination": "SimulatedPartyRequest"
+    },
+    {
+      "ObservedAtSeconds": 102.60000050000008,
+      "EchoRequestedAtSeconds": 103.75000050000017,
+      "Text": "Ice - FAKE",
+      "Destination": "SimulatedPartyRequest"
+    }
+  ],
+  "evidence": [
+    {
+      "TimeSeconds": 9.69064789999993,
+      "Kind": "CST\u002B",
+      "ActionId": 47774,
+      "Total": 4.7,
+      "Elapsed": 0.0097045
+    },
+    {
+      "TimeSeconds": 9.69064789999993,
+      "Kind": "CST\u002B",
+      "ActionId": 47775,
+      "Total": 4.7,
+      "Elapsed": 0.0097045
+    },
+    {
+      "TimeSeconds": 9.69064789999993,
+      "Kind": "CST\u002B",
+      "ActionId": 47774,
+      "Total": 4.7,
+      "Elapsed": 0.0097045
+    },
+    {
+      "TimeSeconds": 9.69064789999993,
+      "Kind": "CST\u002B",
+      "ActionId": 47775,
+      "Total": 4.7,
+      "Elapsed": 0.0097045
+    },
+    {
+      "TimeSeconds": 14.685453399999915,
+      "Kind": "CST!",
+      "ActionId": 47774,
+      "Total": 0,
+      "Elapsed": 0
+    },
+    {
+      "TimeSeconds": 14.685453399999915,
+      "Kind": "CST!",
+      "ActionId": 47775,
+      "Total": 0,
+      "Elapsed": 0
+    },
+    {
+      "TimeSeconds": 14.685453399999915,
+      "Kind": "CST!",
+      "ActionId": 47774,
+      "Total": 0,
+      "Elapsed": 0
+    },
+    {
+      "TimeSeconds": 14.685453399999915,
+      "Kind": "CST!",
+      "ActionId": 47775,
+      "Total": 0,
+      "Elapsed": 0
+    },
+    {
+      "TimeSeconds": 24.67864869999994,
+      "Kind": "CST\u002B",
+      "ActionId": 47777,
+      "Total": 4.7,
+      "Elapsed": 0.0112664
+    },
+    {
+      "TimeSeconds": 24.67864869999994,
+      "Kind": "CST\u002B",
+      "ActionId": 47768,
+      "Total": 4.7,
+      "Elapsed": 0.0112664
+    },
+    {
+      "TimeSeconds": 24.67864869999994,
+      "Kind": "CST\u002B",
+      "ActionId": 47768,
+      "Total": 4.7,
+      "Elapsed": 0.0112664
+    },
+    {
+      "TimeSeconds": 24.67864869999994,
+      "Kind": "CST\u002B",
+      "ActionId": 47777,
+      "Total": 4.7,
+      "Elapsed": 0.0112664
+    },
+    {
+      "TimeSeconds": 29.67678479999995,
+      "Kind": "CST!",
+      "ActionId": 47777,
+      "Total": 0,
+      "Elapsed": 0
+    },
+    {
+      "TimeSeconds": 29.67678479999995,
+      "Kind": "CST!",
+      "ActionId": 47768,
+      "Total": 0,
+      "Elapsed": 0
+    },
+    {
+      "TimeSeconds": 29.67678479999995,
+      "Kind": "CST!",
+      "ActionId": 47768,
+      "Total": 0,
+      "Elapsed": 0
+    },
+    {
+      "TimeSeconds": 29.67678479999995,
+      "Kind": "CST!",
+      "ActionId": 47777,
+      "Total": 0,
+      "Elapsed": 0
+    },
+    {
+      "TimeSeconds": 39.845481500000005,
+      "Kind": "CST\u002B",
+      "ActionId": 47777,
+      "Total": 4.7,
+      "Elapsed": 0.0108875
+    },
+    {
+      "TimeSeconds": 39.845481500000005,
+      "Kind": "CST\u002B",
+      "ActionId": 47768,
+      "Total": 4.7,
+      "Elapsed": 0.0108875
+    },
+    {
+      "TimeSeconds": 39.845481500000005,
+      "Kind": "CST\u002B",
+      "ActionId": 47768,
+      "Total": 4.7,
+      "Elapsed": 0.0108875
+    },
+    {
+      "TimeSeconds": 39.845481500000005,
+      "Kind": "CST\u002B",
+      "ActionId": 47777,
+      "Total": 4.7,
+      "Elapsed": 0.0108875
+    },
+    {
+      "TimeSeconds": 44.84392049999997,
+      "Kind": "CST!",
+      "ActionId": 47777,
+      "Total": 0,
+      "Elapsed": 0
+    },
+    {
+      "TimeSeconds": 44.84392049999997,
+      "Kind": "CST!",
+      "ActionId": 47768,
+      "Total": 0,
+      "Elapsed": 0
+    },
+    {
+      "TimeSeconds": 44.84392049999997,
+      "Kind": "CST!",
+      "ActionId": 47768,
+      "Total": 0,
+      "Elapsed": 0
+    },
+    {
+      "TimeSeconds": 44.84392049999997,
+      "Kind": "CST!",
+      "ActionId": 47777,
+      "Total": 0,
+      "Elapsed": 0
+    },
+    {
+      "TimeSeconds": 73.2299567,
+      "Kind": "CST\u002B",
+      "ActionId": 47775,
+      "Total": 4.7,
+      "Elapsed": 0.0088597
+    },
+    {
+      "TimeSeconds": 73.2299567,
+      "Kind": "CST\u002B",
+      "ActionId": 47775,
+      "Total": 4.7,
+      "Elapsed": 0.0088597
+    },
+    {
+      "TimeSeconds": 78.24725179999996,
+      "Kind": "CST!",
+      "ActionId": 47775,
+      "Total": 0,
+      "Elapsed": 0
+    },
+    {
+      "TimeSeconds": 78.24725179999996,
+      "Kind": "CST!",
+      "ActionId": 47775,
+      "Total": 0,
+      "Elapsed": 0
+    },
+    {
+      "TimeSeconds": 79.21519080000007,
+      "Kind": "CST!",
+      "ActionId": 47895,
+      "Total": 0,
+      "Elapsed": 0
+    },
+    {
+      "TimeSeconds": 79.21519080000007,
+      "Kind": "CST!",
+      "ActionId": 47895,
+      "Total": 0,
+      "Elapsed": 0
+    },
+    {
+      "TimeSeconds": 86.00071720000005,
+      "Kind": "CST\u002B",
+      "ActionId": 47907,
+      "Total": 4.7,
+      "Elapsed": 0.0122831
+    },
+    {
+      "TimeSeconds": 86.00071720000005,
+      "Kind": "CST\u002B",
+      "ActionId": 47907,
+      "Total": 4.7,
+      "Elapsed": 0.0122831
+    },
+    {
+      "TimeSeconds": 86.00071720000005,
+      "Kind": "CST\u002B",
+      "ActionId": 47907,
+      "Total": 4.7,
+      "Elapsed": 0.0122831
+    },
+    {
+      "TimeSeconds": 86.00071720000005,
+      "Kind": "CST\u002B",
+      "ActionId": 47907,
+      "Total": 4.7,
+      "Elapsed": 0.0122831
+    },
+    {
+      "TimeSeconds": 86.00071720000005,
+      "Kind": "CST\u002B",
+      "ActionId": 47907,
+      "Total": 4.7,
+      "Elapsed": 0.0122831
+    },
+    {
+      "TimeSeconds": 86.00071720000005,
+      "Kind": "CST\u002B",
+      "ActionId": 47907,
+      "Total": 4.7,
+      "Elapsed": 0.0122831
+    },
+    {
+      "TimeSeconds": 86.00071720000005,
+      "Kind": "CST\u002B",
+      "ActionId": 47907,
+      "Total": 4.7,
+      "Elapsed": 0.0122831
+    },
+    {
+      "TimeSeconds": 86.00071720000005,
+      "Kind": "CST\u002B",
+      "ActionId": 47907,
+      "Total": 4.7,
+      "Elapsed": 0.0122831
+    },
+    {
+      "TimeSeconds": 91.00196379999988,
+      "Kind": "CST!",
+      "ActionId": 47907,
+      "Total": 0,
+      "Elapsed": 0
+    },
+    {
+      "TimeSeconds": 91.00196379999988,
+      "Kind": "CST!",
+      "ActionId": 47907,
+      "Total": 0,
+      "Elapsed": 0
+    },
+    {
+      "TimeSeconds": 91.00196379999988,
+      "Kind": "CST!",
+      "ActionId": 47907,
+      "Total": 0,
+      "Elapsed": 0
+    },
+    {
+      "TimeSeconds": 91.00196379999988,
+      "Kind": "CST!",
+      "ActionId": 47907,
+      "Total": 0,
+      "Elapsed": 0
+    },
+    {
+      "TimeSeconds": 91.00196379999988,
+      "Kind": "CST!",
+      "ActionId": 47907,
+      "Total": 0,
+      "Elapsed": 0
+    },
+    {
+      "TimeSeconds": 91.00196379999988,
+      "Kind": "CST!",
+      "ActionId": 47907,
+      "Total": 0,
+      "Elapsed": 0
+    },
+    {
+      "TimeSeconds": 91.00196379999988,
+      "Kind": "CST!",
+      "ActionId": 47907,
+      "Total": 0,
+      "Elapsed": 0
+    },
+    {
+      "TimeSeconds": 91.00196379999988,
+      "Kind": "CST!",
+      "ActionId": 47907,
+      "Total": 0,
+      "Elapsed": 0
+    },
+    {
+      "TimeSeconds": 91.4508566999998,
+      "Kind": "CST\u002B",
+      "ActionId": 47768,
+      "Total": 4.7,
+      "Elapsed": 0.0130714
+    },
+    {
+      "TimeSeconds": 91.4508566999998,
+      "Kind": "CST\u002B",
+      "ActionId": 47768,
+      "Total": 4.7,
+      "Elapsed": 0.0130714
+    },
+    {
+      "TimeSeconds": 91.67020249999996,
+      "Kind": "CST\u002B",
+      "ActionId": 47908,
+      "Total": 4.7,
+      "Elapsed": 0.010955
+    },
+    {
+      "TimeSeconds": 91.67020249999996,
+      "Kind": "CST!",
+      "ActionId": 47894,
+      "Total": 0,
+      "Elapsed": 0
+    },
+    {
+      "TimeSeconds": 95.41334259999985,
+      "Kind": "CST\u002B",
+      "ActionId": 47908,
+      "Total": 4.7,
+      "Elapsed": 0.0094648
+    },
+    {
+      "TimeSeconds": 95.41334259999985,
+      "Kind": "CST\u002B",
+      "ActionId": 47908,
+      "Total": 4.7,
+      "Elapsed": 0.0094648
+    },
+    {
+      "TimeSeconds": 95.86689769999975,
+      "Kind": "CST\u002B",
+      "ActionId": 47908,
+      "Total": 4.7,
+      "Elapsed": 0.0104614
+    },
+    {
+      "TimeSeconds": 95.86689769999975,
+      "Kind": "CST!",
+      "ActionId": 47894,
+      "Total": 0,
+      "Elapsed": 0
+    },
+    {
+      "TimeSeconds": 96.44027159999996,
+      "Kind": "CST!",
+      "ActionId": 47768,
+      "Total": 0,
+      "Elapsed": 0
+    },
+    {
+      "TimeSeconds": 96.44027159999996,
+      "Kind": "CST!",
+      "ActionId": 47768,
+      "Total": 0,
+      "Elapsed": 0
+    },
+    {
+      "TimeSeconds": 96.66420629999993,
+      "Kind": "CST!",
+      "ActionId": 47908,
+      "Total": 0,
+      "Elapsed": 0
+    },
+    {
+      "TimeSeconds": 97.33495200000016,
+      "Kind": "CST\u002B",
+      "ActionId": 47908,
+      "Total": 4.7,
+      "Elapsed": 0.0091059
+    },
+    {
+      "TimeSeconds": 97.38453140000001,
+      "Kind": "CST\u002B",
+      "ActionId": 47908,
+      "Total": 4.7,
+      "Elapsed": 0.0095141
+    },
+    {
+      "TimeSeconds": 97.42147299999988,
+      "Kind": "CST\u002B",
+      "ActionId": 47908,
+      "Total": 4.7,
+      "Elapsed": 0.0122855
+    },
+    {
+      "TimeSeconds": 100.40288989999999,
+      "Kind": "CST!",
+      "ActionId": 47908,
+      "Total": 0,
+      "Elapsed": 0
+    },
+    {
+      "TimeSeconds": 100.40288989999999,
+      "Kind": "CST!",
+      "ActionId": 47908,
+      "Total": 0,
+      "Elapsed": 0
+    },
+    {
+      "TimeSeconds": 100.8471169999998,
+      "Kind": "CST!",
+      "ActionId": 47908,
+      "Total": 0,
+      "Elapsed": 0
+    },
+    {
+      "TimeSeconds": 101.52369180000005,
+      "Kind": "CST\u002B",
+      "ActionId": 47908,
+      "Total": 4.7,
+      "Elapsed": 0.0086913
+    },
+    {
+      "TimeSeconds": 102.32350929999984,
+      "Kind": "CST!",
+      "ActionId": 47908,
+      "Total": 0,
+      "Elapsed": 0
+    },
+    {
+      "TimeSeconds": 102.3666146999999,
+      "Kind": "CST!",
+      "ActionId": 47908,
+      "Total": 0,
+      "Elapsed": 0
+    },
+    {
+      "TimeSeconds": 102.41374469999982,
+      "Kind": "CST!",
+      "ActionId": 47908,
+      "Total": 0,
+      "Elapsed": 0
+    },
+    {
+      "TimeSeconds": 102.63522839999996,
+      "Kind": "CST\u002B",
+      "ActionId": 47781,
+      "Total": 6.7,
+      "Elapsed": 0.0073309
+    }
+  ],
+  "Fault": null,
+  "Issue": null
+}

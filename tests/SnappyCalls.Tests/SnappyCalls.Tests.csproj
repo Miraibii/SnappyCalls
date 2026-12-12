@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../SnappyCalls/Core/**/*.cs" Link="Core/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../../SnappyCalls/UI/ShellGeometry.cs" Link="UI/ShellGeometry.cs" />
+    <Compile Include="../../SnappyCalls/UI/Atelier/Themes.cs" Link="UI/Themes.cs" />
+    <Compile Include="../../SnappyCalls/EncounterIds.cs" Link="EncounterIds.cs" />
+    <Compile Include="../../SnappyCalls/Live/ProfileStore.cs" Link="ProfileStore.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Fixtures/*.gz" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Fixtures/*-evidence.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,20 @@
+**/bin/
+**/obj/
+.vs/
+.idea/
+*.user
+work/
+# Local instructions and development downloads are not publication inputs.
+/AGENTS.md
+/.cache/
+/artifacts/
+**/TestResults/
+*.dll
+*.pdb
+*.zip
+.env
+.env.*
+!.env.example
+*.log
+**/Recordings/
+**/pluginConfigs/

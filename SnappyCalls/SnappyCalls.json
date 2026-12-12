@@ -1,0 +1,20 @@
+{
+  "Author": "SnappyCalls contributors",
+  "Name": "SnappyCalls",
+  "InternalName": "SnappyCalls",
+  "AssemblyVersion": "0.6.0.0",
+  "DalamudApiLevel": 15,
+  "ApplicableVersion": "any",
+  "Punchline": "Fight presets, custom callouts and a live event timeline.",
+  "Description": "Open /snappycalls. Editable fight/phase presets with JSON import/export and a live event inspector. Six UMAD P4 group calls, six Ultimate basic-cast packs, Echo/Party and opt-in per-rule Yell/Shout. Explicit AnoMech P3 Limit Cut Echo test; automatic real-duty LC is not enabled. Includes bounded numeric recordings and silent replay. Real-duty recognition and native chat delivery still require in-game validation.",
+  "Tags": [
+    "callouts",
+    "timeline",
+    "presets",
+    "ultimate",
+    "extreme",
+    "savage"
+  ],
+  "LoadRequiredState": 0,
+  "CanUnloadAsync": false
+}

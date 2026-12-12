@@ -1,0 +1,81 @@
+{
+  "Expected": [
+    "1 -> A2",
+    "2 -> B2",
+    "3 -> B3",
+    "4 -> C3",
+    "5 -> C4",
+    "6 -> D4",
+    "7 -> D1",
+    "8 -> A1"
+  ],
+  "ObservedPlayersAtFirstFinal": [
+    {
+      "Number": 1,
+      "X": 107.31665,
+      "Z": 82.71912,
+      "Radius": 18.76599,
+      "Target": "A2",
+      "ErrorDegrees": 0.4475861112872508
+    },
+    {
+      "Number": 2,
+      "X": 117.4644,
+      "Z": 92.88159,
+      "Radius": 18.859402,
+      "Target": "B2",
+      "ErrorDegrees": 0.32442087364393046
+    },
+    {
+      "Number": 3,
+      "X": 117.49567,
+      "Z": 107.331276,
+      "Radius": 18.969606,
+      "Target": "B3",
+      "ErrorDegrees": 0.2353322692351867
+    },
+    {
+      "Number": 4,
+      "X": 106.248535,
+      "Z": 117.72339,
+      "Radius": 18.792624,
+      "Target": "C3",
+      "ErrorDegrees": 3.0794535454947436
+    },
+    {
+      "Number": 5,
+      "X": 93.15625,
+      "Z": 116.31946,
+      "Radius": 17.696373,
+      "Target": "C4",
+      "ErrorDegrees": 0.25129379105646876
+    },
+    {
+      "Number": 6,
+      "X": 82.53601,
+      "Z": 106.85889,
+      "Radius": 18.762602,
+      "Target": "D4",
+      "ErrorDegrees": 1.0578521292928826
+    },
+    {
+      "Number": 7,
+      "X": 82.871704,
+      "Z": 92.42383,
+      "Radius": 18.729038,
+      "Target": "D1",
+      "ErrorDegrees": 1.3607203117431936
+    },
+    {
+      "Number": 8,
+      "X": 93.003784,
+      "Z": 82.352905,
+      "Radius": 18.983335,
+      "Target": "A1",
+      "ErrorDegrees": 0.8740792465902132
+    }
+  ],
+  "FirstFinalAtSeconds": 23.153108099999827,
+  "LastNumberAtSeconds": 10.931710800000019,
+  "SourceKind": "Imported BossMod LC positions at BAE3 effects, placement onset approximated 0.1s earlier; not a new game-memory capture"
+}
