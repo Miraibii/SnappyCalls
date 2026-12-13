@@ -3,8 +3,8 @@
     "Author": "SnappyCalls contributors",
     "Name": "SnappyCalls",
     "InternalName": "SnappyCalls",
-    "AssemblyVersion": "0.7.0.0",
-    "Description": "Open /snappycalls. Automatic supported AnoMech exercises without Start Test, six UMAD P4 calls and six Ultimate basic-cast packs. Home combines live/practice Echo or Party output. Fight/phase presets, JSON import/export and live event timeline. P3 Limit Cut practice stays Echo-only. Real-duty recognition and native chat delivery still require in-game validation.",
+    "AssemblyVersion": "0.7.5.0",
+    "Description": "Chat callouts with editable fight and phase presets, arena targets and JSON sharing. Recognizes supported AnoMech exercises automatically. Open /snappycalls to choose Echo or Party and manage presets.",
     "ApplicableVersion": "any",
     "Tags": [
       "callouts",
@@ -22,10 +22,10 @@
     "Punchline": "Fight presets, custom callouts and a live event timeline.",
     "AcceptsFeedback": true,
     "RepoUrl": "https://github.com/Miraibii/SnappyCalls",
-    "DownloadLinkInstall": "https://github.com/Miraibii/SnappyCalls/releases/download/v0.7.0.0/latest.zip",
-    "DownloadLinkUpdate": "https://github.com/Miraibii/SnappyCalls/releases/download/v0.7.0.0/latest.zip",
-    "DownloadLinkTesting": "https://github.com/Miraibii/SnappyCalls/releases/download/v0.7.0.0/latest.zip",
-    "LastUpdate": 1797159291,
+    "DownloadLinkInstall": "https://github.com/Miraibii/SnappyCalls/releases/download/v0.7.5.0/latest.zip",
+    "DownloadLinkUpdate": "https://github.com/Miraibii/SnappyCalls/releases/download/v0.7.5.0/latest.zip",
+    "DownloadLinkTesting": "https://github.com/Miraibii/SnappyCalls/releases/download/v0.7.5.0/latest.zip",
+    "LastUpdate": 1797181121,
     "DownloadCount": 0
   }
 ]
