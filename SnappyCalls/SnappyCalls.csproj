@@ -1,6 +1,6 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.7.0.0</Version>
+    <Version>0.7.5.0</Version>
     <AssemblyName>SnappyCalls</AssemblyName>
     <RootNamespace>SnappyCalls</RootNamespace>
     <TargetFramework>net10.0-windows</TargetFramework>

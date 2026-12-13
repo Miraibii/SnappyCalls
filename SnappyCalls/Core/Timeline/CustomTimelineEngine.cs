@@ -100,7 +100,7 @@ internal sealed class CustomTimelineEngine
             if (scheduled.Epoch != epoch || scheduled.PhaseId != CurrentPhaseId || now - scheduled.DueAt > .75) continue;
             var rule = preset.Rules.FirstOrDefault(r => r.Id == scheduled.RuleId);
             if (rule?.Enabled != true || current?.Enabled != true) continue;
-            var text = PresetResolver.Render(rule.Text, scheduled.DefaultText);
+            var text = PresetResolver.RenderRule(preset, rule, scheduled.DefaultText);
             if (text == null) { Issue = "Custom message failed text validation; instruction omitted."; continue; }
             result.Add(new(rule.Id, rule.PhaseId, text, rule.Output, scheduled.ObservedAt, scheduled.DueAt, scheduled.Expected));
         }
@@ -125,7 +125,7 @@ internal sealed class CustomTimelineEngine
                 var active = phaseEstablished && rule.PhaseId == CurrentPhaseId;
                 var due = active ? PhaseStartedAt + rule.AtSeconds + rule.OffsetSeconds : double.NaN;
                 return new ExpectedTimelineEntry(rule.Id, rule.PhaseId, rule.Label,
-                    PresetResolver.Render(rule.Text, rule.Label) ?? rule.Label, rule.AtSeconds + rule.OffsetSeconds, due, active);
+                    PresetResolver.RenderRule(preset, rule, rule.Label) ?? rule.Label, rule.AtSeconds + rule.OffsetSeconds, due, active);
             })
             .Where(item => !item.IsCurrentPhase || item.DueAtPullSeconds >= now && !timedSeen.Contains((epoch, item.RuleId)))
             .OrderBy(item => item.IsCurrentPhase ? 0 : 1).ThenBy(item => item.IsCurrentPhase ? item.DueAtPullSeconds : item.AtSeconds)

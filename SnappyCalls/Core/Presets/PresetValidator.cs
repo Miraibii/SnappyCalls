@@ -15,6 +15,21 @@ public static class PresetValidator
         var errors = new List<string>();
         if (preset == null) { errors.Add("Preset must be an object."); return errors; }
         if (preset.Version != 1) errors.Add("Unsupported preset schema; expected Version 1.");
+        var areaIds = new HashSet<string>();
+        if (preset.Arena != null)
+        {
+            if (preset.Arena.Areas == null || preset.Arena.Areas.Count > 64) errors.Add("Arena requires at most 64 areas.");
+            else foreach (var area in preset.Arena.Areas)
+            {
+                if (area == null) { errors.Add("Arena areas cannot be null."); continue; }
+                Identifier(area.Id, "Area.Id"); Label(area.Name, "Area.Name", 80);
+                if (!areaIds.Add(area.Id)) errors.Add("Duplicate area Id: " + area.Id);
+                if (!IsSafeMessage(area.Name, false)) errors.Add("Area names must be plain callout text.");
+                if (!float.IsFinite(area.X) || !float.IsFinite(area.Y) || Math.Abs(area.X) > 1 || Math.Abs(area.Y) > 1 ||
+                    !float.IsFinite(area.RadiusX) || !float.IsFinite(area.RadiusY) || area.RadiusX is < .02f or > 1 || area.RadiusY is < .02f or > 1)
+                    errors.Add("Area position must be within -1..1 and size within .02..1.");
+            }
+        }
         Identifier(preset.Id, "Id"); Identifier(preset.EncounterId, "EncounterId");
         if (!allowBuiltIn && preset.IsBuiltIn) errors.Add("The builtin identity namespace cannot be saved as a user preset.");
         Label(preset.Name, "Name", 100); Label(preset.FightName, "FightName", 160);
@@ -41,12 +56,15 @@ public static class PresetValidator
         foreach (var rule in preset.Rules)
         {
             if (rule == null) { errors.Add("Rule entries cannot be null."); continue; }
+            if (rule.TargetAreaId != null && !areaIds.Contains(rule.TargetAreaId)) errors.Add("Callout references an unknown arena area.");
+            if (rule.Text?.Contains("{area}", StringComparison.Ordinal) == true && rule.TargetAreaId == null)
+                errors.Add("Choose an arena target for {area}.");
             Identifier(rule.Id, "Rule.Id"); Identifier(rule.PhaseId, "Rule.PhaseId"); Label(rule.Label, "Rule.Label", 160);
             if (!string.IsNullOrEmpty(rule.Id) && !ids.Add(rule.Id)) errors.Add("Duplicate rule Id: " + rule.Id);
             if (!phases.TryGetValue(rule.PhaseId ?? "", out var phase)) errors.Add("Rule references an unknown phase: " + rule.PhaseId);
             if (!Enum.IsDefined(rule.Trigger)) errors.Add("Rule trigger is unknown.");
             if (!Enum.IsDefined(rule.Output)) errors.Add("Rule output is unknown.");
-            if (!IsSafeMessage(rule.Text, allowDefaultToken: true)) errors.Add("Rule text must be a nonempty plain single-line message of at most 350 UTF-8 bytes; only {default} and the scoped UMAD {set} token are supported.");
+            if (!IsSafeMessage(rule.Text, allowDefaultToken: true)) errors.Add("Rule text must be a plain single-line message of at most 350 UTF-8 bytes; use {default}, {area}, or scoped UMAD {set}.");
             if (rule.Text?.Contains("{set}", StringComparison.Ordinal) == true &&
                 (preset.EncounterId != "umad" || rule.Trigger != PresetTriggerKind.ResolvedCall || rule.ResolvedCallId is not ("gaze:0" or "gaze:1" or "inferno" or "tsunami")))
                 errors.Add("The {set} token requires a resolved UMAD Gaze/Inferno/Tsunami call with an observed set number.");
@@ -109,7 +127,7 @@ public static class PresetValidator
     public static bool IsSafeMessage(string? text, bool allowDefaultToken)
     {
         if (string.IsNullOrWhiteSpace(text) || text.TrimStart().StartsWith('/') || text.Any(ForbiddenCharacter) || Encoding.UTF8.GetByteCount(text) > 350) return false;
-        var remainder = allowDefaultToken ? text.Replace("{default}", "", StringComparison.Ordinal).Replace("{set}", "", StringComparison.Ordinal) : text;
+        var remainder = allowDefaultToken ? text.Replace("{default}", "", StringComparison.Ordinal).Replace("{set}", "", StringComparison.Ordinal).Replace("{area}", "", StringComparison.Ordinal) : text;
         return remainder.IndexOfAny(['{', '}']) < 0;
     }
 

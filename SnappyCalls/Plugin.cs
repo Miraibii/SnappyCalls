@@ -33,6 +33,12 @@ public sealed class Plugin : IDalamudPlugin
         if (configuration.Version != 1)
             throw new InvalidOperationException("Unsupported SnappyCalls configuration version; preserve the config and migrate it before loading.");
         configuration.Normalize();
+        if (!configuration.ReadableNavigationApplied)
+        {
+            configuration.CompactNavigation = false;
+            configuration.ReadableNavigationApplied = true;
+            Save();
+        }
         LegacyDataMigration.CopyLegacyProfile(configDirectory);
         if (legacyJson != null) { configuration.ImportedLegacyConfiguration = true; Save(); }
         if (!configuration.ChatOnlyLayoutApplied)

@@ -23,7 +23,11 @@ internal sealed class PresetWorkspace
         this.config = config; this.saveConfiguration = saveConfiguration;
         builtIns = PresetFactory.BuiltIns().ToList();
         store = new(Path.Combine(Services.PluginInterface.GetPluginConfigDirectory(), "Presets"));
-        try { users = store.Load(); Status = $"{builtIns.Count} built-in / {users.Count} user presets"; }
+        try
+        {
+            users = store.Load(); Status = $"{builtIns.Count} built-in / {users.Count} user presets";
+            UpgradeSelectedUmadChannels();
+        }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException or ArgumentException)
         {
             loadFailed = true; LastError = "User presets were not loaded or overwritten: " + ex.Message;
@@ -32,6 +36,24 @@ internal sealed class PresetWorkspace
     }
 
     internal bool IsBuiltIn(string id) => builtIns.Any(p => p.Id == id);
+
+    private void UpgradeSelectedUmadChannels()
+    {
+        if (config.UmadChannelLayoutVersion >= 1) return;
+        var selected = ActiveForTerritory(1363);
+        if (selected != null && !IsBuiltIn(selected.Id))
+        {
+            var replacement = DraftCopy(selected);
+            if (PresetFactory.ApplyUmadChannelLayout(replacement))
+            {
+                var candidate = users.Select(p => p.Id == replacement.Id ? replacement : p).ToList();
+                store.Save(candidate); users = candidate; Revision++;
+            }
+        }
+        config.UmadChannelLayoutVersion = 1;
+        saveConfiguration();
+        Status = "UMAD routes updated: Tsunami Party; Inferno Shout; Gaze/Thunder/Ice Yell";
+    }
     internal EncounterPreset? ActiveForTerritory(uint territory)
     {
         if (config.ActivePresets.TryGetValue(territory, out var id))

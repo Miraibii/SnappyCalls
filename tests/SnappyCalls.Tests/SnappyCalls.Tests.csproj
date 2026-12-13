@@ -15,6 +15,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="Fixtures/*.gz" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Fixtures/lc-dn-zenith-macros.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Fixtures/*-evidence.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

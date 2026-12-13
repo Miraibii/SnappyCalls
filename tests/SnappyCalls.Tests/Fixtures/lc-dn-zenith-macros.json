@@ -1,0 +1,229 @@
+{
+  "Source": "https://pastebin.com/XPd2LZLT",
+  "Cases": [
+    {
+      "Direction": "Clockwise",
+      "FirstCloneWaymark": "1",
+      "Lines": [
+        "1 -> B3",
+        "2 -> 2B",
+        "3 -> A2",
+        "4 -> 1A",
+        "5 -> D1",
+        "6 -> 4D",
+        "7 -> C4",
+        "8 -> 3C"
+      ]
+    },
+    {
+      "Direction": "Clockwise",
+      "FirstCloneWaymark": "A",
+      "Lines": [
+        "1 -> 3C",
+        "2 -> B3",
+        "3 -> 2B",
+        "4 -> A2",
+        "5 -> 1A",
+        "6 -> D1",
+        "7 -> 4D",
+        "8 -> C4"
+      ]
+    },
+    {
+      "Direction": "Clockwise",
+      "FirstCloneWaymark": "2",
+      "Lines": [
+        "1 -> C4",
+        "2 -> 3C",
+        "3 -> B3",
+        "4 -> 2B",
+        "5 -> A2",
+        "6 -> 1A",
+        "7 -> D1",
+        "8 -> 4D"
+      ]
+    },
+    {
+      "Direction": "Clockwise",
+      "FirstCloneWaymark": "B",
+      "Lines": [
+        "1 -> 4D",
+        "2 -> C4",
+        "3 -> 3C",
+        "4 -> B3",
+        "5 -> 2B",
+        "6 -> A2",
+        "7 -> 1A",
+        "8 -> D1"
+      ]
+    },
+    {
+      "Direction": "Clockwise",
+      "FirstCloneWaymark": "3",
+      "Lines": [
+        "1 -> D1",
+        "2 -> 4D",
+        "3 -> C4",
+        "4 -> 3C",
+        "5 -> B3",
+        "6 -> 2B",
+        "7 -> A2",
+        "8 -> 1A"
+      ]
+    },
+    {
+      "Direction": "Clockwise",
+      "FirstCloneWaymark": "C",
+      "Lines": [
+        "1 -> 1A",
+        "2 -> D1",
+        "3 -> 4D",
+        "4 -> C4",
+        "5 -> 3C",
+        "6 -> B3",
+        "7 -> 2B",
+        "8 -> A2"
+      ]
+    },
+    {
+      "Direction": "Clockwise",
+      "FirstCloneWaymark": "4",
+      "Lines": [
+        "1 -> A2",
+        "2 -> 1A",
+        "3 -> D1",
+        "4 -> 4D",
+        "5 -> C4",
+        "6 -> 3C",
+        "7 -> B3",
+        "8 -> 2B"
+      ]
+    },
+    {
+      "Direction": "Clockwise",
+      "FirstCloneWaymark": "D",
+      "Lines": [
+        "1 -> 2B",
+        "2 -> A2",
+        "3 -> 1A",
+        "4 -> D1",
+        "5 -> 4D",
+        "6 -> C4",
+        "7 -> 3C",
+        "8 -> B3"
+      ]
+    },
+    {
+      "Direction": "Counterclockwise",
+      "FirstCloneWaymark": "1",
+      "Lines": [
+        "1 -> 3C",
+        "2 -> C4",
+        "3 -> 4D",
+        "4 -> D1",
+        "5 -> 1A",
+        "6 -> A2",
+        "7 -> 2B",
+        "8 -> B3"
+      ]
+    },
+    {
+      "Direction": "Counterclockwise",
+      "FirstCloneWaymark": "A",
+      "Lines": [
+        "1 -> C4",
+        "2 -> 4D",
+        "3 -> D1",
+        "4 -> 1A",
+        "5 -> A2",
+        "6 -> 2B",
+        "7 -> B3",
+        "8 -> 3C"
+      ]
+    },
+    {
+      "Direction": "Counterclockwise",
+      "FirstCloneWaymark": "2",
+      "Lines": [
+        "1 -> 4D",
+        "2 -> D1",
+        "3 -> 1A",
+        "4 -> A2",
+        "5 -> 2B",
+        "6 -> B3",
+        "7 -> 3C",
+        "8 -> C4"
+      ]
+    },
+    {
+      "Direction": "Counterclockwise",
+      "FirstCloneWaymark": "B",
+      "Lines": [
+        "1 -> D1",
+        "2 -> 1A",
+        "3 -> A2",
+        "4 -> 2B",
+        "5 -> B3",
+        "6 -> 3C",
+        "7 -> C4",
+        "8 -> 4D"
+      ]
+    },
+    {
+      "Direction": "Counterclockwise",
+      "FirstCloneWaymark": "3",
+      "Lines": [
+        "1 -> 1A",
+        "2 -> A2",
+        "3 -> 2B",
+        "4 -> B3",
+        "5 -> 3C",
+        "6 -> C4",
+        "7 -> 4D",
+        "8 -> D1"
+      ]
+    },
+    {
+      "Direction": "Counterclockwise",
+      "FirstCloneWaymark": "C",
+      "Lines": [
+        "1 -> A2",
+        "2 -> 2B",
+        "3 -> B3",
+        "4 -> 3C",
+        "5 -> C4",
+        "6 -> 4D",
+        "7 -> D1",
+        "8 -> 1A"
+      ]
+    },
+    {
+      "Direction": "Counterclockwise",
+      "FirstCloneWaymark": "4",
+      "Lines": [
+        "1 -> 2B",
+        "2 -> B3",
+        "3 -> 3C",
+        "4 -> C4",
+        "5 -> 4D",
+        "6 -> D1",
+        "7 -> 1A",
+        "8 -> A2"
+      ]
+    },
+    {
+      "Direction": "Counterclockwise",
+      "FirstCloneWaymark": "D",
+      "Lines": [
+        "1 -> B3",
+        "2 -> 3C",
+        "3 -> C4",
+        "4 -> 4D",
+        "5 -> D1",
+        "6 -> 1A",
+        "7 -> A2",
+        "8 -> 2B"
+      ]
+    }
+  ]
+}

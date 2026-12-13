@@ -186,3 +186,48 @@ The UI retains the Epithet-derived custom Midnight shell. Its four visible desti
 ## Build implementation
 
 Version 0.7 replaces the published PowerShell build scripts with `tools/ReleaseBuilder`, a dependency-free .NET 10 console program. It performs locked restore, Release build, the 175 regression groups, strict ZIP/assembly checks and negative package checks. It generates the repository index and release assets. GitHub workflows invoke it through Bash; no PowerShell files are published. Retired scripts remain local and ignored.
+
+
+## Selected UMAD channel migration (0.7.1)
+
+Built-in UMAD resolved rules now use Party for Tsunami, Shout for Inferno and Yell for both Gaze calls and Thunder/Ice. At startup, PresetWorkspace copies the selected user UMAD document and applies only these six resolved-key route mappings. Text, disabled flags, profile identity and unrelated event rules remain unchanged. PresetStore validates and saves atomically with Presets.json.bak before configuration records UmadChannelLayoutVersion=1. Malformed/unreadable presets are preserved rather than rewritten. Later reloads honor the migration flag, so subsequent editor choices are not reset. Existing Echo, actual-party and public-channel permissions continue to govern dispatch. Two migration regression groups bring the total to 177.
+
+
+## Real P3 LC Echo adapter (0.7.2)
+
+RealUmadSession owns this adapter within its existing fresh-pull/territory/master gates. It reuses the already normalized marker stream and a separate RealLimitCutObserver; no additional native hook is installed. P3 is anchored by the observed early 0xC3F7 cast on BaseId 19504, corroborated by three existing numeric CST+ events (2.7-second cast). The simulation aura trigger is not assumed to be a verified real-server status trigger.
+
+The adapter collects sequential known clone positions only after that phase anchor. Every numbered marker must belong to one of eight distinct living party members also visible as player objects. Missing calibration, unreliable markers, missing roster members or foreign owners fail closed. The existing position solver requires three stable consecutive placements and all eight numbers. Every result is sent directly through RealUmadSession.Echo; the shared outbox, preset channel overrides and native command bridge cannot receive LC assignments. P4 keeps its previous route/queue/calibration behavior. Resets clear both observers, and observing the P4 opener ends LC ownership.
+
+RealLimitCutEcho defaults on within the enabled UMAD module; DisabledPhases umad/p3 can also suppress it. The module must be loaded before a fresh pull from P1. A reload in combat does not reconstruct synchronization retrospectively. DN Zenith orientation and radius-19 outer targets remain assumptions; actual placed waymarks and subsequent player movement are not validated. Player death after an issued plan can invalidate the strategy and does not cause a retarget solver to invent another answer.
+
+183 offline groups pass. The real-adapter tests use three reconstructed recorded position windows and multiple normalized offsets, plus roster/stream/phase/reset guards. They verify the adapter and pure math, not real native object delivery or server execution. Current-client live validation remains required.
+
+
+## Real LC Party transport (0.7.3)
+
+RealLimitCutPartyChat defaults true. The legacy-named RealLimitCutEcho field remains the module enable flag so old saved preferences survive. RealUmadSession owns an independent RaidChatOutbox with a ten-second lifetime; ordinary queues retain three seconds. The eight computed assignments and optional separator are enqueued once with explicit Party output. Delivery requires Home Party, the native bridge and RealLimitCutObserver.CanDeliver. It uses TryShared with a fixed Party destination and never runs LC messages through preset projection, Yell/Shout or Echo fallback. Setting the LC Party option false selects the previous private Echo path.
+
+CanDeliver checks reliable calibration/markers, P3 context and the same eight living party identities that owned the numbers. It becomes false on disablement, roster loss or P4 entry. Any loss clears the Party queue. The controller treats pending LC traffic as pending solver output, so custom timeline traffic cannot take its native slot. The common monotonic 1.1-second native budget still governs every send.
+
+The supplied reference is https://pastebin.com/XPd2LZLT. Its 16 macro variants contain 128 position lines; the committed fixture retains only factual positions, not executable commands. Macro labels 1A/2B/3C/4D are rendered from the existing geometric sector identities A1/B2/C3/D4. Exact comparisons preserve all 128 outputs. Three transport/roster tests plus that reference test bring the total to 187 groups. Timing after the reconstructed position window is simulated; current-client hook/native/server delivery remains unverified.
+
+## Guided preset editing and arena diagrams (0.7.4)
+
+PresetEditorUi tracks the saved source identity separately from a detached draft. Built-in documents are automatically cloned in memory and are never saved on view or edit. Save validates, persists and selects the personal copy. Discard restores the original saved source, including observation-driven edits. Combat/practice save locks and output permissions are unchanged.
+
+PresetEventBinding maps an observed event into its own ID domain and clears incompatible prior selectors/timing. It rejects unresolved markers and cast events without a verified NPC BaseId before modifying the draft. It preserves rule identity, phase, message, channel and arena target. Phase cast anchors are selected from the current territory's observed history. No future mechanics or IDs are inferred.
+
+Schema 1 gains optional Arena and TargetAreaId fields, omitted when null. Old documents remain readable; older plugin builds reject documents using the new fields. Arena diagrams contain at most 64 named circles/rectangles in normalized -1..1 north-up diagram coordinates. They are not world-coordinate geometry or spatial runtime triggers. Validation bounds shape sizes, names, unique identities and rule references. Deleting a target in the editor expands its name into referencing messages before removing the reference, so instructions remain visible and editable.
+
+PresetResolver.RenderRule supplies a referenced area's name for `{area}` expansion. Both existing solver overrides and CustomTimelineEngine use this path; the final plain-text length and command guards remain authoritative. Diagrams, rules and targets are copied, imported and atomically saved together. No actor sampling or movement-based mechanic detection was added.
+
+## General callout workspace (0.7.5)
+
+The main navigation contains Start, Presets and Activity. Diagnostics is anchored separately at the bottom. ReadableNavigationApplied migrates existing icon-only navigation once; compact mode can be reselected afterwards. Content surfaces no longer draw ambient particles. The theme, fonts, custom controls and window interaction remain unchanged.
+
+Start reads the current client territory or automatic practice target instead of a last-observed/UMAD fallback. It shows practice output, manual session ownership and the active preset. End manual session saves active diagnostic captures or closes replay. Fight enabling lives alongside preset selection, with combat/practice locks preserved. Existing module and mute controls remain under Diagnostics > Encounter modules.
+
+Recordings and the UMAD trigger simulator are collapsed diagnostic tools. Automatic recognition runs independently in IFramework.Update, regardless of which page is open or whether the window is visible.
+
+AutomaticPracticeLifecycle retains an explicitly unsupported announcement and blocks fallback from lingering actors until another announced exercise or reset. Anonymous initial actor detection remains available when no unsupported exercise has been declared. No new encounter mappings, live IDs or solvers were added. Two lifecycle regressions bring the offline total to 196.

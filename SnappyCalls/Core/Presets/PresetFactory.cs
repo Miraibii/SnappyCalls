@@ -60,17 +60,18 @@ public static class PresetFactory
                         Text = "{default}"
                     });
             }
+            ApplyUmadChannelLayout(preset);
             PresetValidator.ValidateOrThrow(preset, true);
             result.Add(preset);
         }
         return result.AsReadOnly();
     }
 
-    /// <summary>Creates an unsaved UMAD variant with screenshot-style text and explicit Shout/Yell routes.</summary>
+    /// <summary>Creates a detached UMAD variant: Tsunami in Party, Inferno in Shout, Gaze and elements in Yell.</summary>
     /// <returns>A detached user preset. Runtime Echo and public-channel permission still take precedence.</returns>
     public static EncounterPreset MixedChannelUmad()
     {
-        var result = Clone(BuiltIns().Single(p => p.EncounterId == "umad"), "UMAD - Puddles / Lines / Cones");
+        var result = Clone(BuiltIns().Single(p => p.EncounterId == "umad"), "UMAD - Tsunami Party, Inferno Shout, Rest Yell");
         foreach (var rule in result.Rules)
         {
             var answer = rule.ExpectedResult ?? "";
@@ -78,7 +79,7 @@ public static class PresetFactory
             {
                 var name = rule.ResolvedCallId == "inferno" ? "Inferno" : "Tsunami";
                 rule.Text = name + " is " + (answer.Contains("AOE", StringComparison.Ordinal) ? "PUDDLE OUT" : "DONUT IN") + " {set}";
-                rule.Output = PresetOutput.Shout;
+                rule.Output = rule.ResolvedCallId == "tsunami" ? PresetOutput.Party : PresetOutput.Shout;
             }
             else if (rule.ResolvedCallId is "thunder" or "ice")
             {
@@ -86,9 +87,33 @@ public static class PresetFactory
                     (rule.ResolvedCallId == "thunder" ? "Lightning (Lines)" : "Ice (Cones)");
                 rule.Output = PresetOutput.Yell;
             }
+            else if (rule.ResolvedCallId is "gaze:0" or "gaze:1")
+                rule.Output = PresetOutput.Yell;
         }
         PresetValidator.ValidateOrThrow(result);
         return result;
+    }
+
+    /// <summary>Changes only the six UMAD resolved-call destinations; custom triggers, text and mute flags are preserved.</summary>
+    /// <param name="preset">A detached UMAD document to update. Other fights are left unchanged.</param>
+    /// <returns>True when at least one route changed.</returns>
+    public static bool ApplyUmadChannelLayout(EncounterPreset preset)
+    {
+        ArgumentNullException.ThrowIfNull(preset);
+        if (preset.EncounterId != "umad" || preset.TerritoryId != 1363) return false;
+        var changed = false;
+        foreach (var rule in preset.Rules.Where(r => r.Trigger == PresetTriggerKind.ResolvedCall))
+        {
+            PresetOutput? route = rule.ResolvedCallId switch
+            {
+                "tsunami" => PresetOutput.Party,
+                "inferno" => PresetOutput.Shout,
+                "gaze:0" or "gaze:1" or "thunder" or "ice" => PresetOutput.Yell,
+                _ => null,
+            };
+            if (route.HasValue && rule.Output != route.Value) { rule.Output = route.Value; changed = true; }
+        }
+        return changed;
     }
 
     /// <summary>Deep-copies a profile for staging without changing its identity.</summary>

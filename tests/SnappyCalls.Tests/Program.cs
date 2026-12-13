@@ -208,6 +208,7 @@ TimelineTests.Run(Run);
 UiLayoutTests.Run(Run);
 MixedChannelTests.Run(Run);
 LimitCutTests.Run(Run);
+RealLimitCutTests.Run(Run);
 AutomaticPracticeTests.Run(Run);
 Console.WriteLine($"PASS: {passed} test groups (synthetic and sanitized runtime replays; current game delivery unverified).");
 

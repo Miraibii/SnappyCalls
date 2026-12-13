@@ -16,52 +16,77 @@ internal sealed partial class PluginUi
         UiKit.Card("home-controls", "Callouts", () =>
         {
             var master = config.LiveEnabled;
-            if (UiKit.Toggle("Enable callouts", ref master))
+            if (UiKit.Toggle("Enabled", ref master))
             { config.LiveEnabled = master; live.OutputOptionsChanged(); save(); }
-            ImGui.Spacing();
             var sameRoute = config.UmadPartyChat == config.UltimatePartyChat && config.AnoMechPartyChat == config.UmadPartyChat;
-            if (PillButton.Draw("##echo-route", "Only me · Echo", Styling.AccentGlow,
+            if (PillButton.Draw("##echo-route", "Echo", Styling.AccentGlow,
                 sameRoute && !config.UmadPartyChat ? PillButton.Emphasis.Filled : PillButton.Emphasis.Ghost)) SetLiveRoute(false);
+            UiKit.Hint("Only you can see these messages.");
             ImGui.SameLine();
-            if (PillButton.Draw("##party-route", "My party · /p", Styling.AccentGlow,
+            if (PillButton.Draw("##party-route", "Party", Styling.AccentGlow,
                 sameRoute && config.UmadPartyChat ? PillButton.Emphasis.Filled : PillButton.Emphasis.Ghost)) SetLiveRoute(true);
-            UiKit.Note("Applies to real fights and automatic AnoMech practice. Party requires an actual party.");
-            if (!sameRoute) UiKit.Note("Your saved output routes differ. Choose a button above to use one route everywhere.");
+            UiKit.Hint("Uses your character's chat. Preset Yell/Shout rules also need permission under Options.");
+            if (!sameRoute) ImGui.TextDisabled("Mixed routes");
         });
-        UiKit.Card("home-status", "Now", () =>
+        UiKit.Card("home-context", "Current session", () =>
         {
-            ImGui.TextWrapped(live.Status);
-            if (live.AnoMech.Active) ImGui.TextWrapped(live.AnoMech.OutputStatus);
-            else if (live.TestMode) ImGui.TextWrapped(live.Diagnostics.OutputStatus);
-            else if (live.Real.OutputIssue != null) UiKit.Note(live.Real.OutputIssue, true);
-            if (UiKit.Button("Choose fight / edit callouts")) { fightSection = 0; Navigate(WorkspacePage.Encounters); }
-        });
-        UiKit.Card("home-practice", "AnoMech · automatic", () =>
-        {
+            var territory = live.AnoMech.EncounterTerritory ?? Services.ClientState.TerritoryType;
+            var preset = live.Presets.ActiveForTerritory(territory);
+            var fight = UltimateCatalog.ForTerritory(territory);
+            ImGui.TextColored(Styling.AccentGlow, !config.LiveEnabled ? "Paused" : live.TestMode ? "Manual session" : live.AnoMech.Active || live.AnoMech.UnsupportedScenario ? "AnoMech" : "Live");
+            var inFight = live.AnoMech.Active || InCombat || Services.Condition[Dalamud.Game.ClientState.Conditions.ConditionFlag.BoundByDuty];
+            ImGui.TextUnformatted(live.AnoMech.UnsupportedScenario ? "Exercise not supported" : inFight ? fight?.Name ?? preset?.FightName ?? live.Timeline.TerritoryName : "Waiting for a fight");
+            if (preset != null) ImGui.TextUnformatted("Preset: " + preset.Name);
+            else if (inFight) ImGui.TextDisabled("No preset for this fight");
+            var fightEnabled = fight?.Id == "umad" ? config.EnableRealUmad
+                : fight != null ? config.EnabledUltimatePacks.Contains(fight.Id) : config.EnabledCustomFights.Contains(territory);
+            if (inFight && preset != null && !fightEnabled && !(live.AnoMech.Active && fight?.Id == "umad"))
+                UiKit.Note("Fight disabled · enable it in Presets", true);
+            if (inFight && preset?.Rules.Any(r => r.Trigger != PresetTriggerKind.ResolvedCall) == true && !config.TimelineEnabled)
+                UiKit.Note("Custom rules paused · enable observations in Activity", true);
             var automatic = config.AutoAnoMech;
-            if (UiKit.Toggle("Recognize AnoMech exercises automatically", ref automatic))
+            if (UiKit.Toggle("Automatic AnoMech", ref automatic))
             { config.AutoAnoMech = automatic; live.OutputOptionsChanged(); save(); }
-            UiKit.Note("Start your exercise in AnoMech. No Start Test or recording is needed. Each new run resets recognition.");
-            ImGui.TextWrapped(live.AnoMech.Status);
-            if (live.AnoMech.HookIssue != null) UiKit.Note("Visual marker observer unavailable. Final answers may be missing; see Tools > Diagnostics and /xllog.", true);
-            UiKit.Note("UMAD P4 uses the six group calls. Other fights use their enabled rules. P3 Limit Cut stays Echo-only.");
+            var practiceStatus = !automatic ? "Off" : !live.AnoMech.IsAvailable ? "Not loaded"
+                : live.AnoMech.UnsupportedScenario ? "No callouts for this exercise"
+                : live.AnoMech.Active ? "Exercise detected" : "Waiting for an exercise";
+            ImGui.TextDisabled(practiceStatus);
+            UiKit.Hint("Start the exercise in AnoMech. Recording is not required. Built-in exercise recognition has limited coverage.");
+            if (live.AnoMech.Active) ImGui.TextWrapped(live.AnoMech.OutputStatus);
+            if (live.TestMode)
+            {
+                ImGui.BeginDisabled(live.Diagnostics.Busy || live.LimitCut.Busy);
+                if (UiKit.Button("End manual session"))
+                {
+                    if (live.Diagnostics.Active || live.Diagnostics.PendingStart) live.StopAnoTest();
+                    else if (live.LimitCut.Active || live.LimitCut.PendingStart) live.StopLimitCutTest();
+                    else live.LeaveReplay();
+                }
+                ImGui.EndDisabled();
+            }
+            if (live.AnoMech.HookIssue != null) { UiKit.Note("Marker observer unavailable", true); UiKit.Hint(live.AnoMech.HookIssue); }
+            if (!live.TestMode && !live.AnoMech.Active && live.Real.OwnsDuty && live.Real.OutputIssue != null)
+            { UiKit.Note("Chat output blocked", true); UiKit.Hint(live.Real.OutputIssue); }
+            if (UiKit.Button(preset == null ? "Browse presets" : "Open preset"))
+            {
+                if (preset != null) presetEditor.OpenFight(preset.EncounterId);
+                Navigate(WorkspacePage.Presets);
+            }
         });
-        UiKit.Card("home-history", "Recent callouts", () =>
-        {
-            var history = (live.TestMode ? live.Diagnostics.History : live.AnoMech.Active ? live.AnoMech.History
-                : live.Ultimates.OwnsDuty ? live.Ultimates.History : live.Real.History).TakeLast(6).ToArray();
-            if (history.Length == 0) ImGui.TextDisabled("Waiting for the first supported mechanic.");
-            foreach (var line in history) ImGui.TextWrapped(line);
-        });
-        if (ImGui.CollapsingHeader("More options"))
+        UiKit.Subheading("Recent callouts");
+        var history = (live.LimitCut.Active || live.LimitCut.IsReplay ? live.LimitCut.History
+            : live.TestMode ? live.Diagnostics.History : live.AnoMech.Active ? live.AnoMech.History
+            : live.Ultimates.OwnsDuty ? live.Ultimates.History : live.Real.OwnsDuty ? live.Real.History : live.Timeline.OutputHistory).TakeLast(6).ToArray();
+        if (history.Length == 0) ImGui.TextDisabled("No callouts yet");
+        foreach (var line in history) ImGui.TextWrapped(line);
+        if (ImGui.CollapsingHeader("Options"))
         {
             var publicChannels = config.AllowPublicPresetChannels;
             if (UiKit.Toggle("Allow preset Yell / Shout", ref publicChannels))
             { config.AllowPublicPresetChannels = publicChannels; live.OutputOptionsChanged(); save(); }
             var separator = config.SeparateCallouts;
-            if (UiKit.Toggle("Separate mechanic sections with --------------", ref separator))
+            if (UiKit.Toggle("Section separators", ref separator))
             { config.SeparateCallouts = separator; live.OutputOptionsChanged(); save(); }
-            if (ImGui.CollapsingHeader("Appearance and personal panels")) { DrawAppearance(); DrawPersonalSettings(); }
         }
     }
 
@@ -74,8 +99,7 @@ internal sealed partial class PluginUi
 
     private void DrawFightsPage()
     {
-        UiKit.Segments("FightWorkspace", ["Choose fight", "Edit callouts"], ref fightSection);
-        if (fightSection == 0) DrawEncounterLibrary(); else DrawPresets();
+        DrawPresets();
     }
 
     private void DrawEncounterLibrary()
@@ -118,7 +142,7 @@ internal sealed partial class PluginUi
                 {
                     var enabled = fight.Id == "umad" ? config.EnableRealUmad : config.EnabledUltimatePacks.Contains(fight.Id);
                     ImGui.BeginDisabled(InCombat || live.PracticeActive);
-                    if (UiKit.Toggle((fight.Id == "umad" ? "Enable real UMAD P4" : "Enable this encounter") + "##" + fight.Id, ref enabled))
+                    if (UiKit.Toggle((fight.Id == "umad" ? "Enable UMAD" : "Enable this encounter") + "##" + fight.Id, ref enabled))
                     {
                         if (fight.Id == "umad") config.EnableRealUmad = enabled;
                         else if (enabled) config.EnabledUltimatePacks.Add(fight.Id);
@@ -126,10 +150,17 @@ internal sealed partial class PluginUi
                         live.OutputOptionsChanged(); reset(); save();
                     }
                     ImGui.EndDisabled();
-                    UiKit.Note(fight.CoverageDescription);
+                    UiKit.Hint(fight.CoverageDescription);
                     if (fight.Id == "umad")
                     {
-                        UiKit.Note("Automatic AnoMech P4 uses the phase/call switches below independently of the real-duty switch.");
+                        UiKit.Hint("Real duty switch. AnoMech follows its own automatic recognition setting.");
+                        var realLc = config.RealLimitCutEcho;
+                        if (UiKit.Toggle("Real UMAD P3 Limit Cut", ref realLc))
+                        { config.RealLimitCutEcho = realLc; live.OutputOptionsChanged(); save(); }
+                        var lcParty = config.RealLimitCutPartyChat;
+                        if (UiKit.Toggle("LC output: Party only", ref lcParty))
+                        { config.RealLimitCutPartyChat = lcParty; live.OutputOptionsChanged(); save(); }
+                        UiKit.Hint(lcParty ? "Requires Party on Start. Eight paced assignments, /p only. Enable before a fresh pull from P1." : "Private Echo. Enable before a fresh pull from P1.");
                         var limitCut = !config.DisabledPhases.Contains("umad/p3");
                         if (UiKit.Toggle("AnoMech P3 Limit Cut · Echo only", ref limitCut))
                         {
@@ -195,21 +226,29 @@ internal sealed partial class PluginUi
 
     private void DrawPracticePage()
     {
-        UiKit.Note("AnoMech runs automatically from Home. These tools are optional; recordings and replay pause automatic detection.");
-        UiKit.Segments("PracticeSections", ["Record P4", "Record LC", "Simulator", "Diagnostics", "Help"], ref practiceSection);
-        switch (practiceSection)
+        if (live.TestMode) UiKit.Note("Manual session · automatic practice paused", true);
+        ImGui.TextUnformatted(live.Status);
+        ImGui.TextUnformatted("AnoMech: " + live.AnoMech.Status);
+        if (ImGui.CollapsingHeader("Status details")) DrawAdvancedTools();
+        if (ImGui.CollapsingHeader("Encounter modules")) DrawEncounterLibrary();
+        if (ImGui.CollapsingHeader("Appearance")) DrawAppearance();
+        if (ImGui.CollapsingHeader("Personal panels · UMAD")) DrawPersonalSettings();
+        if (ImGui.CollapsingHeader("Recordings and replay"))
         {
-            case 0: DrawPractice(); break;
-            case 1: DrawLimitCutTest(); break;
-            case 2: DrawSimulator(); break;
-            case 3: DrawAdvancedTools(); break;
-            case 4: DrawHelp(); break;
+            UiKit.Note("Manual diagnostics · pauses automatic practice", true);
+            if (ImGui.CollapsingHeader("UMAD P4 recording")) DrawPractice();
+            if (ImGui.CollapsingHeader("UMAD P3 LC recording")) DrawLimitCutTest();
+        }
+        if (ImGui.CollapsingHeader("Manual mechanic test · UMAD")) DrawSimulator();
+        if (showHelp || ImGui.CollapsingHeader("Help"))
+        {
+            DrawHelp();
+            if (showHelp && UiKit.Button("Close help")) showHelp = false;
         }
     }
 
     private void DrawAdvancedTools()
     {
-        UiKit.Note("Diagnostic tools. Live output is configured on Home.");
         if (ImGui.CollapsingHeader("UMAD observer status"))
         {
             ImGui.TextWrapped(live.Real.Status);
@@ -226,15 +265,11 @@ internal sealed partial class PluginUi
 
     private void DrawAppearance()
     {
-        UiKit.Card("midnight-appearance", "Midnight", () =>
-        {
-            UiKit.Note("Deep blue-violet surfaces with lavender accents and a soft purple shimmer.");
-        });
         var reduced = config.ReduceUiMotion;
         if (UiKit.Toggle("Reduce UI motion", ref reduced)) { config.ReduceUiMotion = reduced; save(); }
         var compact = config.CompactNavigation;
         if (UiKit.Toggle("Compact icon navigation", ref compact)) { config.CompactNavigation = compact; save(); }
-        UiKit.Note("Drag the header to move the window. Resize with an edge or the bottom-right corner. Double-click the header to minimize.");
+        UiKit.Hint("Drag the header to move; drag an edge to resize. Double-click the header to minimize.");
         if (UiKit.Button("Center window"))
         {
             var view = ImGui.GetMainViewport();
@@ -244,25 +279,11 @@ internal sealed partial class PluginUi
 
     private void DrawHelp()
     {
-        UiKit.Card("help-start", "Start with the six UMAD P4 calls", () =>
-        {
-            ImGui.TextWrapped("1. Home: enable live callouts and select Private Echo.");
-            ImGui.TextWrapped("2. Fights & callouts → Ultimate: enable real UMAD for server fights. AnoMech P4 is recognized automatically.");
-            ImGui.TextWrapped("3. Home: leave automatic AnoMech enabled, then start the exercise in AnoMech.");
-            ImGui.TextWrapped("4. Watch Recent callouts or Timeline. Optional captures and silent replay are under Tools.");
-            ImGui.TextWrapped("5. Real UMAD: enable before a fresh pull from P1. A new pull resets encounter state automatically.");
-        });
-        UiKit.Card("help-presets", "Make your own callouts", () =>
-        {
-            ImGui.TextWrapped("Fights & callouts → Edit callouts: choose a fight, clone a built-in preset, then select a callout on the left. Edit its text on the right, Save, and activate it for the fight.");
-            ImGui.TextWrapped("Resolved answers rename existing solver calls. Cast, status and time rules add extra instructions. A phase needs a matching start cast to establish its clock.");
-            ImGui.TextWrapped("Timeline: select an observed event to inspect its IDs or open a draft rule. Silent replay never sends chat. Expected entries come from presets; they do not predict random mechanics.");
-        });
-        UiKit.Card("help-limits", "Coverage and chat", () =>
-        {
-            ImGui.TextWrapped("UMAD covers P4. Other built-in Ultimate packs cover their listed basic casts. Extreme Trial and Savage are lists for your own created or imported presets.");
-            ImGui.TextWrapped("Choose Echo or Party on Home for both real fights and automatic AnoMech. Party needs an actual party. A send request is not a server delivery acknowledgement. Echo remains private even when an imported rule asks for Party.");
-            ImGui.TextWrapped("Polling can miss hidden or instantaneous events. Real-duty behavior and UI layout require in-game checks; automated replays cannot guarantee every live call.");
-        });
+        if (ImGui.CollapsingHeader("How do I start?"))
+            ImGui.TextWrapped("Enable callouts on Start and choose Echo or Party. Select a preset and enable its fight. Supported AnoMech exercises are recognized automatically.");
+        if (ImGui.CollapsingHeader("How do I create callouts?"))
+            ImGui.TextWrapped("In Activity, select an observed mechanic and Create callout. Edit the message and channel in Presets, then Save. Arena targets belong to the preset.");
+        if (ImGui.CollapsingHeader("Why are there no callouts?"))
+            ImGui.TextWrapped("Check the active preset, fight switch and chat destination. Exercises without matching rules produce no calls. Manual recordings and replay pause automatic practice. More details are under Status details.");
     }
 }

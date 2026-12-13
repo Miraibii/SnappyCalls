@@ -80,9 +80,20 @@ public sealed class Configuration : IPluginConfiguration
 
     /// <summary>Uses the compact icon rail instead of labelled navigation.</summary>
     public bool CompactNavigation { get; set; }
+    /// <summary>One-time migration to readable navigation; compact mode stays available afterwards.</summary>
+    public bool ReadableNavigationApplied { get; set; }
 
     /// <summary>Allows explicit per-rule Yell/Shout overrides when live/practice shared output is enabled. Echo stays private.</summary>
     public bool AllowPublicPresetChannels { get; set; }
+
+    /// <summary>One-time migration of the selected UMAD profile to the requested Party/Shout/Yell layout.</summary>
+    public int UmadChannelLayoutVersion { get; set; }
+
+    /// <summary>Legacy-named enable flag for real UMAD P3 LC assignments after fresh-pull calibration.</summary>
+    public bool RealLimitCutEcho { get; set; } = true;
+
+    /// <summary>Sends real P3 LC through Party only, with no Echo fallback. Home must also allow Party.</summary>
+    public bool RealLimitCutPartyChat { get; set; } = true;
 
     internal bool Allows(string encounter, string phase, string call)
         => CalloutSelection.Allows(LiveEnabled, encounter == "umad" ? EnableRealUmad : EnabledUltimatePacks.Contains(encounter),

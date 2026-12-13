@@ -4,11 +4,18 @@ namespace SnappyCalls.Core;
 internal sealed record LimitCutClone(uint EntityId, uint BaseId, float X, float Z);
 internal sealed record LimitCutFrame(double TimeSeconds, bool ContextConfirmed, uint LocalPlayerId,
     LimitCutClone[] Clones, LockonObservation[] Markers, bool StreamReliable = true);
-internal sealed record LimitCutAssignment(int Number, string WaymarkPair, double AngleDegrees);
+internal sealed record LimitCutAssignment(int Number, string WaymarkPair, double AngleDegrees)
+{
+    // Match the DN Zenith macro spelling without changing geometric sector identities.
+    internal string MacroText => $"{Number} -> " + (WaymarkPair switch
+    {
+        "A1" => "1A", "B2" => "2B", "C3" => "3C", "D4" => "4D", _ => WaymarkPair,
+    });
+}
 internal sealed class LimitCutRecording
 {
     public int Version { get; set; } = 1;
-    public string PluginVersion { get; set; } = "0.7.0.0";
+    public string PluginVersion { get; set; } = "0.7.5.0";
     public string Kind { get; set; } = "LimitCutPositionTest";
     public string Source { get; set; } = "AnoMech explicit practice";
     public DateTimeOffset StartedUtc { get; set; }
@@ -33,7 +40,7 @@ internal sealed class LimitCutRecording
 }
 
 // Requires a complete number permutation and unambiguous consecutive perimeter placements.
-// It is intentionally not connected to the automatic real-duty or native chat paths.
+// Practice and the guarded real-duty adapter share this pure solver; transport permissions are enforced by their owners.
 internal sealed class LimitCutObserver
 {
     private readonly Dictionary<uint, (double At, double Angle)> candidates = [];

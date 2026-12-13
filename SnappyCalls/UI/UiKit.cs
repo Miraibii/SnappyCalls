@@ -9,6 +9,11 @@ namespace SnappyCalls.UI;
 
 internal static class UiKit
 {
+    internal static void Hint(string text)
+    {
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip(text);
+    }
+
     internal static bool Button(string label) => PillButton.Draw("##button-" + label, label.Split("##", 2)[0], Styling.AccentGlow, height: 30);
 
     internal static bool Radio(string label, bool selected) => PillButton.Draw("##radio-" + label, label,

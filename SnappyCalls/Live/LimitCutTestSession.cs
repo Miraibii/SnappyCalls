@@ -87,7 +87,7 @@ internal sealed class LimitCutTestSession(Configuration config) : IDisposable
         Status = observer.Fault != null ? observer.Status : contexts > 1 ? "Several P3 boss contexts found; LC output suppressed" : contexts == 0 && !observer.Issued ? "Waiting for P3 Limit Cut boss aura; check the selected AnoMech scenario" : observer.Status;
         if (calls.Length == 0) return;
         Assignments = calls;
-        foreach (var call in calls) Echo($"{call.Number} -> {call.WaymarkPair}", frame.TimeSeconds);
+        foreach (var call in calls) Echo(call.MacroText, frame.TimeSeconds);
         if (config.SeparateCallouts) Echo(EchoCalloutFormatter.Separator, frame.TimeSeconds);
     }
 

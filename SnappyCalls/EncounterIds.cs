@@ -129,6 +129,8 @@ internal static class UmadDutyIds
 // This explicit test reads position placements, not cast/action-effect packets.
 internal static class UmadLimitCutIds
 {
+    // Recorded server P3 entry cast: three numeric CST+ observations, boss BaseId 19504, 2.7s cast.
+    internal const uint PhaseStart = 0xC3F7;
     internal const uint Boss = 19504, Clone = 19451, ContextStatus = 0x8E1;
     internal const ushort ContextParam = 0x22B;
     internal const float CenterX = 100, CenterZ = 100;

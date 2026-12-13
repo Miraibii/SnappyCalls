@@ -47,7 +47,7 @@ internal static class PresetIntegrationTests
                 var calls = Calls(run); var projected = PresetCalloutProjection.Apply(preset, calls);
                 Check(projected.Count == 6 && projected.Select(c => c.Text).SequenceEqual(calls.Select(c => c.Text)));
                 Check(projected.Select(c => c.Key).SequenceEqual(calls.Select(c => c.Key)));
-                Check(projected.All(c => c.OriginalText == c.Text && c.Output == PresetOutput.Inherit));
+                Check(projected.All(c => c.OriginalText == c.Text && c.Output == (c.Key == "tsunami" ? PresetOutput.Party : c.Key == "inferno" ? PresetOutput.Shout : PresetOutput.Yell)));
             }
         });
         test("Preset integration: exact Ice REAL wording changes only that resolved variant", () =>

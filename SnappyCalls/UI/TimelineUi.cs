@@ -16,35 +16,40 @@ internal sealed class TimelineUi
     private bool showMarkers = true;
     private bool showResolved = true;
     private bool newestFirst = true;
+    private bool showIds;
     private TimelineEvent? selected;
 
     internal void Draw(IReadOnlyList<TimelineEvent> history, IReadOnlyList<ExpectedTimelineEntry> upcoming,
         Action<TimelineEvent> addToPreset)
     {
         if (selected != null && !history.Any(e => ReferenceEquals(e, selected))) selected = null;
-        UiKit.Note("Observed mechanics from this session. Select a row to inspect it or create a callout rule.");
         ImGui.SetNextItemWidth(-1);
         ImGui.InputTextWithHint("##SearchTimeline", "Name, ID, phase or actor", ref search, 100);
-        if (ImGui.CollapsingHeader("Event filters and ordering"))
+        if (ImGui.CollapsingHeader("Filters"))
         {
             UiKit.Toggle("Casts", ref showCasts);
             UiKit.Toggle("Statuses", ref showStatuses);
             UiKit.Toggle("Markers", ref showMarkers);
             UiKit.Toggle("Computed answers", ref showResolved);
             UiKit.Toggle("Newest first", ref newestFirst);
+            UiKit.Toggle("Show IDs and types", ref showIds);
         }
-        ImGui.TextDisabled($"{history.Count} observed entries · bounded history · hidden or instant events may be absent");
+        ImGui.TextDisabled($"{history.Count} observations");
+        UiKit.Hint("Visible events only. Hidden or instant mechanics may be absent.");
         var filtered = history.Where(Visible);
         if (newestFirst) filtered = filtered.Reverse();
-        if (ImGui.BeginTable("ObservedTimeline", 4,
+        if (ImGui.BeginTable("ObservedTimeline", showIds ? 4 : 2,
             ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersInnerV | ImGuiTableFlags.ScrollY | ImGuiTableFlags.Resizable,
             new Vector2(0, Math.Max(190, Math.Min(330, ImGui.GetContentRegionAvail().Y * .48f)))))
         {
             var s = ImGuiHelpers.GlobalScale;
             ImGui.TableSetupColumn("Time", ImGuiTableColumnFlags.WidthFixed, 90 * s);
             ImGui.TableSetupColumn("Name / mechanic", ImGuiTableColumnFlags.WidthStretch);
-            ImGui.TableSetupColumn("ID / key", ImGuiTableColumnFlags.WidthFixed, 140 * s);
-            ImGui.TableSetupColumn("Type", ImGuiTableColumnFlags.WidthFixed, 110 * s);
+            if (showIds)
+            {
+                ImGui.TableSetupColumn("ID / key", ImGuiTableColumnFlags.WidthFixed, 140 * s);
+                ImGui.TableSetupColumn("Type", ImGuiTableColumnFlags.WidthFixed, 110 * s);
+            }
             ImGui.TableSetupScrollFreeze(0, 1);
             ImGui.TableHeadersRow();
             foreach (var entry in filtered)
@@ -55,8 +60,11 @@ internal sealed class TimelineUi
                     ImGuiSelectableFlags.SpanAllColumns)) selected = entry;
                 ImGui.TableSetColumnIndex(1); ImGui.TextUnformatted(entry.Name + (entry.ObservedLate ? " [late]" : ""));
                 if (ImGui.IsItemHovered()) ImGui.SetTooltip(entry.Name);
-                ImGui.TableSetColumnIndex(2); ImGui.TextUnformatted(IdLabel(entry));
-                ImGui.TableSetColumnIndex(3); ImGui.TextUnformatted(entry.Kind.ToString());
+                if (showIds)
+                {
+                    ImGui.TableSetColumnIndex(2); ImGui.TextUnformatted(IdLabel(entry));
+                    ImGui.TableSetColumnIndex(3); ImGui.TextUnformatted(entry.Kind.ToString());
+                }
             }
             ImGui.EndTable();
         }
@@ -64,23 +72,25 @@ internal sealed class TimelineUi
         {
             ImGui.Separator();
             ImGui.TextColored(Styling.AccentGlow, selected.Name);
-            ImGui.TextWrapped($"Observed {selected.Kind} | pull {Time(selected.TimeSincePull)} | phase {selected.PhaseId} at {Time(selected.TimeSincePhase)} | occurrence {selected.Occurrence}");
-            ImGui.TextWrapped($"ID {IdLabel(selected)} | source BaseId {selected.SourceBaseId} (0x{selected.SourceBaseId:X}) | actor entity 0x{selected.SourceEntityId:X}");
-            if (selected.Param.HasValue) ImGui.TextUnformatted($"Status parameter: {selected.Param.Value} / 0x{selected.Param.Value:X}");
-            if (selected.RawId.HasValue && selected.RawId != selected.Id) ImGui.TextUnformatted($"Original marker ID: {selected.RawId.Value} / 0x{selected.RawId.Value:X}");
-            if (selected.CastDuration > 0) ImGui.TextUnformatted($"Cast duration: {selected.CastDuration:F2}s");
-            if (selected.ObservedLate) ImGui.TextColored(Styling.AccentRose, "First observed after it had already started; early callout timing cannot be inferred from this row.");
-            if (selected.RawOnly) ImGui.TextWrapped("Raw / unresolved marker: inspect its ID here; a verified normalization is required before it can trigger a preset rule.");
-            ImGui.BeginDisabled(selected.RawOnly);
-            if (UiKit.Button("Create preset rule from this event")) addToPreset(selected);
+            ImGui.BeginDisabled(!SnappyCalls.Core.Presets.PresetEventBinding.CanBind(selected));
+            if (UiKit.Button("Create callout")) addToPreset(selected);
             ImGui.EndDisabled();
-            ImGui.SameLine();
-            if (UiKit.Button("Copy event details"))
-                ImGui.SetClipboardText($"{selected.Kind} {IdLabel(selected)} | {selected.Name} | pull={selected.TimeSincePull.ToString("F3", CultureInfo.InvariantCulture)}s | phase={selected.PhaseId} | BaseId={selected.SourceBaseId} | param={selected.Param?.ToString() ?? "none"}");
+            if (selected.ObservedLate) UiKit.Note("Observed late · timing not verified", true);
+            if (selected.RawOnly) UiKit.Note("Unresolved marker · inspection only", true);
+            if (ImGui.CollapsingHeader("Advanced##event"))
+            {
+                ImGui.TextWrapped($"{selected.Kind} · pull {Time(selected.TimeSincePull)} · phase {selected.PhaseId} · occurrence {selected.Occurrence}");
+                ImGui.TextWrapped($"ID {IdLabel(selected)} · BaseId {selected.SourceBaseId} · actor 0x{selected.SourceEntityId:X}");
+                if (selected.Param.HasValue) ImGui.TextUnformatted($"Parameter: {selected.Param.Value} / 0x{selected.Param.Value:X}");
+                if (selected.RawId.HasValue && selected.RawId != selected.Id) ImGui.TextUnformatted($"Raw marker: {selected.RawId.Value} / 0x{selected.RawId.Value:X}");
+                if (selected.CastDuration > 0) ImGui.TextUnformatted($"Cast: {selected.CastDuration:F2}s");
+                if (UiKit.Button("Copy details"))
+                    ImGui.SetClipboardText($"{selected.Kind} {IdLabel(selected)} | {selected.Name} | pull={selected.TimeSincePull.ToString("F3", CultureInfo.InvariantCulture)}s | phase={selected.PhaseId} | BaseId={selected.SourceBaseId} | param={selected.Param?.ToString() ?? "none"}");
+            }
         }
         ImGui.Separator();
-        ImGui.TextUnformatted("Expected timeline — selected preset");
-        if (upcoming.Count == 0) ImGui.TextDisabled("No scheduled entries. Event-based callouts do not reveal future encounter mechanics.");
+        ImGui.TextUnformatted("Scheduled callouts");
+        if (upcoming.Count == 0) ImGui.TextDisabled("No scheduled callouts");
         foreach (var entry in upcoming.Take(24))
         {
             var label = entry.IsCurrentPhase ? $"Expected at pull {Time(entry.DueAtPullSeconds)}" : $"Expected in phase {entry.PhaseId} at {Time(entry.AtSeconds)} (waiting for phase anchor)";

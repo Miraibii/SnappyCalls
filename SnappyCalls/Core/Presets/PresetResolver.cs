@@ -28,7 +28,7 @@ public static class PresetResolver
         }
         if (!matched.Enabled || !(preset.Phases ?? []).Any(p => p.Id == matched.PhaseId && p.Enabled))
             return new(false, "", matched.Output, matched.Id);
-        var rendered = Render(matched.Text, originalText, setNumber);
+        var rendered = RenderRule(preset, matched, originalText, setNumber);
         return new(rendered != null, rendered ?? "", matched.Output, matched.Id);
     }
 
@@ -37,11 +37,20 @@ public static class PresetResolver
     /// <param name="defaultText">Resolved mechanic answer or observed event label.</param>
     /// <param name="setNumber">Observed set number, or zero when unavailable.</param>
     /// <returns>Plain output text, or null if either input or the expanded result is invalid.</returns>
-    public static string? Render(string template, string defaultText, int setNumber = 0)
+    public static string? Render(string template, string defaultText, int setNumber = 0, string? areaName = null)
     {
         if (!PresetValidator.IsSafeMessage(template, true) || !PresetValidator.IsSafeMessage(defaultText, false)) return null;
         var result = template.Replace("{default}", defaultText, StringComparison.Ordinal);
         if (setNumber is 1 or 2) result = result.Replace("{set}", setNumber.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+        if (areaName != null)
+        {
+            if (!PresetValidator.IsSafeMessage(areaName, false)) return null;
+            result = result.Replace("{area}", areaName, StringComparison.Ordinal);
+        }
         return PresetValidator.IsSafeMessage(result, false) ? result : null;
     }
+
+    /// <summary>Expands one rule with its named diagram target; does not compute a safe zone.</summary>
+    public static string? RenderRule(EncounterPreset preset, PresetRule rule, string defaultText, int setNumber = 0)
+        => Render(rule.Text, defaultText, setNumber, preset.Arena?.Areas.FirstOrDefault(a => a.Id == rule.TargetAreaId)?.Name);
 }

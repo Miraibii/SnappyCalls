@@ -31,6 +31,10 @@ internal sealed class AutomaticAnoMechSession : IDisposable
 
     internal bool Active => lifecycle.Target != null;
     internal bool IsLimitCut => lifecycle.Target?.LimitCut == true;
+    internal bool IsAvailable => loaded;
+    internal string? EncounterId => lifecycle.Target?.EncounterId;
+    internal uint? EncounterTerritory => lifecycle.Target?.Territory;
+    internal bool UnsupportedScenario => lifecycle.UnsupportedScenario;
     internal string Status { get; private set; } = "AnoMech: automatic detection ready";
     internal string OutputStatus { get; private set; } = "Private Echo";
     internal List<string> History { get; } = [];
@@ -102,7 +106,7 @@ internal sealed class AutomaticAnoMechSession : IDisposable
         if (target == null)
         {
             outbox.Clear(); markers.ResetLossCounter();
-            Status = "AnoMech ready — start a supported exercise; no Start Test button needed";
+            Status = lifecycle.UnsupportedScenario ? "No callouts for this exercise" : "Waiting for an exercise";
             return;
         }
         if (generation != lifecycle.Generation)
@@ -185,7 +189,7 @@ internal sealed class AutomaticAnoMechSession : IDisposable
         var calls = lc.Observe(new(snapshot.TimeSeconds, contexts == 1, snapshot.LocalPlayerId, clones,
             snapshot.Lockons, markers!.Error == null && markers.Dropped == 0 && clones.Length <= 16));
         Status = "AnoMech · P3 Limit Cut · " + (lc.Issued ? "eight assignments issued; waiting for the next run" : lc.Status);
-        foreach (var call in calls) Echo($"{call.Number} -> {call.WaymarkPair}");
+        foreach (var call in calls) Echo(call.MacroText);
         if (calls.Length > 0 && config.SeparateCallouts) Echo(EchoCalloutFormatter.Separator);
     }
 

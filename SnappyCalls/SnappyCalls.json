@@ -2,11 +2,11 @@
   "Author": "SnappyCalls contributors",
   "Name": "SnappyCalls",
   "InternalName": "SnappyCalls",
-  "AssemblyVersion": "0.7.0.0",
+  "AssemblyVersion": "0.7.5.0",
   "DalamudApiLevel": 15,
   "ApplicableVersion": "any",
   "Punchline": "Fight presets, custom callouts and a live event timeline.",
-  "Description": "Open /snappycalls. Automatic supported AnoMech exercises without Start Test, six UMAD P4 calls and six Ultimate basic-cast packs. Home combines live/practice Echo or Party output. Fight/phase presets, JSON import/export and live event timeline. P3 Limit Cut practice stays Echo-only. Real-duty recognition and native chat delivery still require in-game validation.",
+  "Description": "Chat callouts with editable fight and phase presets, arena targets and JSON sharing. Recognizes supported AnoMech exercises automatically. Open /snappycalls to choose Echo or Party and manage presets.",
   "Tags": [
     "callouts",
     "timeline",

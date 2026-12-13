@@ -64,6 +64,9 @@ public sealed class EncounterPreset
     public List<PresetPhase> Phases { get; set; } = [new()];
     /// <summary>Enabled and disabled custom instructions or existing-answer overrides.</summary>
     public List<PresetRule> Rules { get; set; } = [];
+    /// <summary>Optional north-up strategy diagram, in normalized coordinates rather than live world positions.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PresetArena? Arena { get; set; }
     /// <summary>Whether this identity belongs to the immutable built-in namespace; not trusted from imported data.</summary>
     [JsonIgnore]
     public bool IsBuiltIn => Id?.StartsWith("builtin-", StringComparison.Ordinal) == true;
@@ -119,6 +122,37 @@ public sealed class PresetRule
     public string Text { get; set; } = "{default}";
     /// <summary>Preferred destination; live runtime guards remain authoritative.</summary>
     public PresetOutput Output { get; set; } = PresetOutput.Inherit;
+    /// <summary>Optional named diagram target expanded by the {area} message token.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? TargetAreaId { get; set; }
+}
+
+/// <summary>Portable strategy diagram; does not detect safe zones or trigger on player movement.</summary>
+public sealed class PresetArena
+{
+    /// <summary>Round boundary when true, square otherwise.</summary>
+    public bool Round { get; set; } = true;
+    /// <summary>Named target regions, at most 64.</summary>
+    public List<PresetArenaArea> Areas { get; set; } = [];
+}
+
+/// <summary>A circle or rectangle in normalized -1..1 diagram space; north is negative Y.</summary>
+public sealed class PresetArenaArea
+{
+    /// <summary>Stable identity referenced by rules.</summary>
+    public string Id { get; set; } = "area-" + Guid.NewGuid().ToString("N");
+    /// <summary>Plain callout destination name.</summary>
+    public string Name { get; set; } = "New area";
+    /// <summary>Circle when true, rectangle otherwise.</summary>
+    public bool Round { get; set; } = true;
+    /// <summary>Horizontal center.</summary>
+    public float X { get; set; }
+    /// <summary>Vertical center.</summary>
+    public float Y { get; set; }
+    /// <summary>Horizontal half-size; also circle radius.</summary>
+    public float RadiusX { get; set; } = .15f;
+    /// <summary>Vertical half-size for rectangles.</summary>
+    public float RadiusY { get; set; } = .15f;
 }
 
 /// <summary>A resolved answer after optional profile overrides. Does not itself send chat.</summary>

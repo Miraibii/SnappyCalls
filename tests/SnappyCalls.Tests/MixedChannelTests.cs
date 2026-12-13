@@ -8,6 +8,31 @@ internal static class MixedChannelTests
 {
     internal static void Run(Action<string, Action> test)
     {
+        test("UMAD migration: selected custom text and mute flags survive route update and JSON roundtrip", () =>
+        {
+            var profile = PresetFactory.Clone(PresetFactory.BuiltIns().Single(p => p.EncounterId == "umad"));
+            foreach (var rule in profile.Rules) rule.Output = PresetOutput.Echo;
+            profile.Rules[0].Text = "Custom {default}"; profile.Rules[0].Enabled = false;
+            var expected = PresetFactory.Copy(profile);
+            foreach (var rule in expected.Rules)
+                rule.Output = rule.ResolvedCallId == "tsunami" ? PresetOutput.Party : rule.ResolvedCallId == "inferno" ? PresetOutput.Shout : PresetOutput.Yell;
+            Check(PresetFactory.ApplyUmadChannelLayout(profile));
+            Check(!PresetFactory.ApplyUmadChannelLayout(profile));
+            Check(PresetCodec.Export(profile) == PresetCodec.Export(expected));
+            var imported = PresetCodec.Import(PresetCodec.Export(profile));
+            Check(imported.Rules.Select(r => (r.Text, r.Enabled, r.Output)).SequenceEqual(expected.Rules.Select(r => (r.Text, r.Enabled, r.Output))));
+        });
+        test("UMAD migration: unrelated fights and custom event rules retain their destinations", () =>
+        {
+            var other = PresetFactory.Clone(PresetFactory.BuiltIns().First(p => p.EncounterId != "umad"));
+            var before = PresetCodec.Export(other);
+            Check(!PresetFactory.ApplyUmadChannelLayout(other) && PresetCodec.Export(other) == before);
+            var profile = PresetFactory.Clone(PresetFactory.BuiltIns().Single(p => p.EncounterId == "umad"));
+            var custom = new PresetRule { Id = "custom", PhaseId = "p4", Label = "Custom cast", Trigger = PresetTriggerKind.CastStart, ActionId = 49884, Text = "Custom cast", Output = PresetOutput.Party };
+            profile.Rules.Add(custom);
+            PresetFactory.ApplyUmadChannelLayout(profile);
+            Check(custom.Output == PresetOutput.Party);
+        });
         test("Channels: global Echo and public permission cap every rule including imported Shout/Yell", () =>
         {
             foreach (var route in Enum.GetValues<PresetOutput>())
@@ -57,9 +82,10 @@ internal static class MixedChannelTests
                 var chaos = calls.Where(c => c.Key is "inferno" or "tsunami").ToArray();
                 Check(chaos.Select(c => c.SetNumber).SequenceEqual(new[] { 1, 2 }));
                 Check(chaos[0].Text.EndsWith(" 1") && chaos[1].Text.EndsWith(" 2"));
-                Check(chaos.All(c => c.Output == PresetOutput.Shout));
+                Check(calls.Single(c => c.Key == "inferno").Output == PresetOutput.Shout);
+                Check(calls.Single(c => c.Key == "tsunami").Output == PresetOutput.Party);
                 Check(calls.Where(c => c.Key is "thunder" or "ice").All(c => c.Output == PresetOutput.Yell));
-                Check(calls.Where(c => c.Key.StartsWith("gaze:")).All(c => c.Text == c.OriginalText));
+                Check(calls.Where(c => c.Key.StartsWith("gaze:")).All(c => c.Text == c.OriginalText && c.Output == PresetOutput.Yell));
                 Check(run == 3 ? chaos[0].Key == "tsunami" : chaos[0].Key == "inferno");
             }
         });

@@ -7,6 +7,20 @@ internal static class LimitCutTests
 {
     internal static void Run(Action<string, Action> test)
     {
+        test("LC: all 16 supplied DN Zenith macros match all 128 output lines exactly", () =>
+        {
+            using var source = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "lc-dn-zenith-macros.json")));
+            var angles = new Dictionary<string, int> { ["A"] = 0, ["2"] = 45, ["B"] = 90, ["3"] = 135, ["C"] = 180, ["4"] = 225, ["D"] = 270, ["1"] = 315 };
+            var cases = source.RootElement.GetProperty("Cases").EnumerateArray().ToArray();
+            Check(cases.Length == 16);
+            foreach (var row in cases)
+            {
+                var clockwise = row.GetProperty("Direction").GetString() == "Clockwise";
+                var angle = angles[row.GetProperty("FirstCloneWaymark").GetString()!];
+                var expected = row.GetProperty("Lines").EnumerateArray().Select(e => e.GetString()).ToArray();
+                Check(expected.Length == 8 && LimitCutObserver.Assign(angle, clockwise).Select(c => c.MacroText).SequenceEqual(expected));
+            }
+        });
         test("LC: screenshot NE-start clockwise example yields the exact C4 C3 B3 B2 A2 A1 D1 D4 sequence", () =>
             Check(LimitCutObserver.Assign(45, true).Select(a => a.WaymarkPair).SequenceEqual(new[] { "C4", "C3", "B3", "B2", "A2", "A1", "D1", "D4" })));
         test("LC: every cardinal/intercardinal start and either rotation assigns eight distinct DN/Zenith sectors", () =>

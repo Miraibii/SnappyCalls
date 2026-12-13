@@ -11,13 +11,13 @@ internal sealed partial class PluginUi
         var test = live.LimitCut;
         UiKit.Card("lc-instructions", "P3 Limit Cut · DN/Zenith · Echo test", () =>
         {
-            UiKit.Note("1. Leave combat and stop any P4 capture. Enable the master switch on Home.");
+            UiKit.Note("1. Leave combat and stop any P4 capture. Enable the master switch on Start.");
             UiKit.Note("2. Start LC capture below BEFORE starting AnoMech > Dancing Mad > P3 > Limit Cut. Keep all eight simulated players (Solo off), bot AI enabled, God mode on and Auto-restart off.");
             UiKit.Note("3. When the number markers appear, compare 1..8 -> targets with AnoMech. Stop + Save after one exercise. Start a new capture before another exercise.");
             ImGui.TextWrapped("A=N, B=E, C=S, D=W. Numbers 1=NW, 2=NE, 3=SE, 4=SW. C4 means between C and 4.");
-            UiKit.Note("This explicit test reads clone placements and marker events. It sends Echo only, even when Home or presets select public chat. It does not enable automatic real-fight LC callouts.");
+            UiKit.Note("This explicit test reads clone placements and marker events. It sends Echo only, even when Start or presets select public chat. It does not enable automatic real-fight LC callouts.");
         });
-        if (!config.LiveEnabled) UiKit.Note("Enable live callouts on Home to arm a test.", true);
+        if (!config.LiveEnabled) UiKit.Note("Enable live callouts on Start to arm a test.", true);
         else if (InCombat) UiKit.Note("Start is locked during combat. Leave the current exercise or fight, then arm a fresh capture.");
         else if (live.Diagnostics.Active || live.Diagnostics.PendingStart) UiKit.Note("Stop the P4 capture before starting LC.");
         ImGui.BeginDisabled(InCombat || !config.LiveEnabled || test.Active || test.PendingStart || test.Busy || live.Diagnostics.Active || live.Diagnostics.PendingStart || live.Diagnostics.Busy);

@@ -13,7 +13,7 @@ internal sealed partial class PluginUi(Configuration config, LiveController live
     private readonly EncounterState simulation = new();
     private bool simulator;
     private bool showRawTrace;
-    private readonly PresetEditorUi presetEditor = new(live.Presets, live.OutputOptionsChanged);
+    private readonly PresetEditorUi presetEditor = new(live.Presets, live.OutputOptionsChanged, config, save);
     private readonly TimelineUi timelineUi = new();
     internal bool Open = true;
     internal bool InCombat { get; set; }
@@ -41,14 +41,13 @@ internal sealed partial class PluginUi(Configuration config, LiveController live
 
     private void DrawPresets()
     {
-        if (live.AnoMech.Active) UiKit.Note("Pause callouts on Home to save preset changes while an AnoMech scene stays open.");
-        presetEditor.Draw(InCombat || live.PracticeActive, live.Timeline.CurrentTerritory, live.Timeline.ObservedTerritoryName);
+        presetEditor.Draw(InCombat || live.PracticeActive, live.Timeline.CurrentTerritory, live.Timeline.ObservedTerritoryName, live.Timeline.History);
     }
 
     private void DrawTimeline()
     {
         var inspector = config.TimelineEnabled;
-        if (UiKit.Toggle("Enable live inspector and custom event/timeline rules", ref inspector))
+        if (UiKit.Toggle("Observe mechanics", ref inspector))
         { config.TimelineEnabled = inspector; live.OutputOptionsChanged(); save(); }
         ImGui.TextWrapped(live.Timeline.Status);
         if (live.Timeline.Issue != null) ImGui.TextWrapped(live.Timeline.Issue);
@@ -126,30 +125,18 @@ internal sealed partial class PluginUi(Configuration config, LiveController live
     private void DrawPractice()
     {
         var diagnostics = live.Diagnostics;
-        UiKit.Note("Optional P4 recording. Automatic callouts already work without recording. Start capture before the exercise, then Stop + Save.");
-        if (ImGui.CollapsingHeader("Practice instructions and coverage"))
-        {
-            ImGui.TextWrapped("1. Update AnoMech to 0.5.3.0 or newer (profile source: 0.5.3.0). Go to an inn and open AnoMech.");
-            ImGui.TextWrapped("2. Press Start below BEFORE starting Dancing Mad > P4 > Kefka Says. No EncounterIds.json setup is required for this test.");
-            ImGui.TextWrapped("3. Qualifying hints produce early callouts through the selected route. These are stored answers for later mechanics, not instructions to move immediately. Press Stop + Save afterwards.");
-            ImGui.TextWrapped("Normal chat sends only the six group instructions, using Ice for Blizzard. No delayed reminders, personal debuffs, charge or mystery callouts. Section separators are configured on Home.");
-            ImGui.TextWrapped("Raw observations are available in the trace below and are not sent to chat.");
-        }
         ImGui.BeginDisabled(diagnostics.Active || diagnostics.PendingStart || diagnostics.Busy || live.LimitCut.Active || live.LimitCut.PendingStart || live.LimitCut.Busy);
-        if (UiKit.Radio("Practice Echo (only you)", !config.AnoMechPartyChat)) { config.AnoMechPartyChat = false; save(); }
-        ImGui.SameLine();
-        if (UiKit.Radio("Practice shared chat (Party default)", config.AnoMechPartyChat)) { config.AnoMechPartyChat = true; config.NativeCommands = true; save(); }
-        ImGui.TextWrapped("Shared output uses Party by default; permitted preset Yell/Shout rules use their selected channels. Select this before Start; leave it off for local-only practice. Shared requests are spaced by at least 1.1 seconds.");
-        if (UiKit.Button("Start P4 recording")) { simulator = false; live.StartAnoTest(); }
+        if (UiKit.Button("Record")) { simulator = false; live.StartAnoTest(); }
+        UiKit.Hint("Manual P4 diagnostic capture. Start before the exercise. Automatic practice does not need this.");
         ImGui.EndDisabled();
         ImGui.SameLine();
         ImGui.BeginDisabled(!diagnostics.Active || diagnostics.Busy);
         if (UiKit.Button("Stop + Save")) live.StopAnoTest();
         ImGui.EndDisabled();
         ImGui.BeginDisabled(InCombat || diagnostics.Active || diagnostics.Busy || live.LimitCut.Active || live.LimitCut.PendingStart || live.LimitCut.Busy);
-        if (UiKit.Button("Replay last saved recording")) live.ReplayAnoTest();
+        if (UiKit.Button("Replay")) live.ReplayAnoTest();
         ImGui.SameLine();
-        if (UiKit.Button("Leave replay view")) live.LeaveReplay();
+        if (UiKit.Button("Close replay")) live.LeaveReplay();
         ImGui.EndDisabled();
         ImGui.TextWrapped($"Captured frames: {diagnostics.FrameCount} (maximum 12000)");
         ImGui.TextWrapped(diagnostics.FileStatus);
@@ -178,7 +165,7 @@ internal sealed partial class PluginUi(Configuration config, LiveController live
         ImGui.BeginDisabled(InCombat || live.PracticeActive);
         if (UiKit.Toggle("Enable isolated simulator", ref simulator)) simulation.Reset();
         if (UiKit.Button("Reset simulator")) simulation.Reset();
-        ImGui.TextWrapped("Manual triggers only work here, or via /snappycalls sim <trigger>, while the simulator is enabled outside combat.");
+        UiKit.Hint("Manual UMAD trigger test, outside combat. No chat output.");
         ImGui.BeginDisabled(!simulator);
         foreach (var trigger in Enum.GetValues<Trigger>())
         {

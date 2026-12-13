@@ -6,7 +6,7 @@ internal sealed record QueuedRaidMessage(string Text, double ObservedAtSeconds, 
     PresetOutput Output = PresetOutput.Inherit, string OriginalText = "", int SetNumber = 0);
 
 // Bounded native-chat pacing. Never replay a stale queued instruction after a pause.
-internal sealed class RaidChatOutbox
+internal sealed class RaidChatOutbox(double maximumAgeSeconds = 3)
 {
     private readonly Queue<QueuedRaidMessage> queue = [];
     private double nextSend;
@@ -25,7 +25,7 @@ internal sealed class RaidChatOutbox
 
     internal QueuedRaidMessage? Take(double now)
     {
-        while (queue.TryPeek(out var item) && now - item.ObservedAtSeconds > 3) { queue.Dequeue(); ExpiredCount++; }
+        while (queue.TryPeek(out var item) && now - item.ObservedAtSeconds > maximumAgeSeconds) { queue.Dequeue(); ExpiredCount++; }
         if (now < nextSend || queue.Count == 0) return null;
         var queued = queue.Dequeue();
         var result = queued;
@@ -39,7 +39,7 @@ internal sealed class RaidChatOutbox
     {
         var result = new List<QueuedRaidMessage>();
         while (queue.TryDequeue(out var item))
-            if (now - item.ObservedAtSeconds <= 3) result.Add(item); else ExpiredCount++;
+            if (now - item.ObservedAtSeconds <= maximumAgeSeconds) result.Add(item); else ExpiredCount++;
         Clear(); return result;
     }
 }

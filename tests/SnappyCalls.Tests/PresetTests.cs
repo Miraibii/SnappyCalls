@@ -1,10 +1,88 @@
 using System.Text;
 using SnappyCalls.Core.Presets;
+using SnappyCalls.Core.Timeline;
 
 internal static class PresetTests
 {
     internal static void Run(Action<string, Action> test)
     {
+        test("Arena presets: diagram and targets survive import, clone and persistence without aliasing", () => InDirectory(directory =>
+        {
+            var p = Sample(); p.Arena = new() { Round = false, Areas = [new() { Id = "north", Name = "North", Y = -.7f }] };
+            p.Rules[0].TargetAreaId = "north"; p.Rules[0].Text = "Go to {area}";
+            var json = PresetCodec.Export(p); var imported = PresetCodec.Import(json); var clone = PresetFactory.Clone(p);
+            Check(imported.Arena?.Areas.Single().Y == -.7f && imported.Rules[0].TargetAreaId == "north");
+            clone.Arena!.Areas[0].Name = "Changed"; Check(p.Arena.Areas[0].Name == "North");
+            var store = new PresetStore(directory); store.Save([p]);
+            Check(PresetResolver.RenderRule(store.Load().Single(), p.Rules[0], "Cast") == "Go to North");
+            Check(!PresetCodec.Export(Sample()).Contains("\"Arena\""));
+        }));
+        test("Arena presets: invalid shapes, IDs and unresolved targets cannot be saved", () =>
+        {
+            var p = Sample(); p.Rules[0].Text = "Go to {area}"; Reject(() => PresetCodec.Export(p));
+            p.Rules[0].TargetAreaId = "north"; Reject(() => PresetCodec.Export(p));
+            p.Arena = new() { Areas = [new() { Id = "north", Name = "North" }] }; Check(PresetValidator.Validate(p).Count == 0);
+            p.Arena.Areas[0].X = float.NaN; Reject(() => PresetCodec.Export(p)); p.Arena.Areas[0].X = 0;
+            p.Arena.Areas[0].RadiusX = 0; Reject(() => PresetCodec.Export(p)); p.Arena.Areas[0].RadiusX = .2f;
+            p.Arena.Areas.Add(new() { Id = "north" }); Reject(() => PresetCodec.Export(p)); p.Arena.Areas.RemoveAt(1);
+            p.Arena.Areas[0].Name = "/p injected"; Reject(() => PresetCodec.Export(p));
+            p.Arena.Areas = null!; Reject(() => PresetCodec.Export(p));
+            p.Arena.Areas = [null!]; Reject(() => PresetCodec.Export(p));
+            p.Arena.Areas = Enumerable.Range(0, 65).Select(_ => new PresetArenaArea()).ToList(); Reject(() => PresetCodec.Export(p));
+        });
+        test("Arena presets: custom cast emits the authored target once without position inference", () =>
+        {
+            var p = Sample(); p.Arena = new() { Areas = [new() { Id = "north", Name = "North" }] };
+            p.Rules[0].TargetAreaId = "north"; p.Rules[0].Text = "Go to {area}"; p.Rules[0].Output = PresetOutput.Party;
+            var engine = new CustomTimelineEngine();
+            var observed = new TimelineEvent(1, 0, 0, "p1", TimelineEventKind.CastStart, 1234, "Cast", 5678, 99, null, 5, 1);
+            var result = engine.Evaluate(p, [observed], 0);
+            Check(result.Count == 1 && result[0].Text == "Go to North" && result[0].Output == PresetOutput.Party);
+            Check(engine.Evaluate(p, [observed], .1).Count == 0);
+        });
+        test("Arena presets: resolved answers use area names and still enforce final message limits", () =>
+        {
+            var p = PresetFactory.Clone(PresetFactory.BuiltIns().Single(p => p.EncounterId == "umad"));
+            p.Arena = new() { Areas = [new() { Id = "north", Name = "North" }] };
+            var rule = p.Rules.First(r => r.ResolvedCallId == "ice"); rule.TargetAreaId = "north"; rule.Text = "{default} · {area}";
+            Check(PresetResolver.Resolve(p, "ice", rule.ExpectedResult!, 1).Text == rule.ExpectedResult + " · North");
+            Check(PresetResolver.Render("Go to {area}", "Cast") == null);
+            Check(PresetResolver.Render("{area}", "Cast", areaName: "/p injected") == null);
+            Check(PresetResolver.Render(new string('x', 330) + "{area}", "Cast", areaName: new string('N', 30)) == null);
+        });
+        test("Preset editor: observation binding preserves message, phase, channel and identity", () =>
+        {
+            var rule = new PresetRule { Id = "my-rule", PhaseId = "p2", Text = "Move north", Output = PresetOutput.Party,
+                Trigger = PresetTriggerKind.Timeline, AtSeconds = 120, OffsetSeconds = -5, StatusId = 7, MarkerId = 8,
+                StatusParam = 9, ResolvedCallId = "ice", ExpectedResult = "Ice - FAKE" };
+            var observed = new TimelineEvent(1, 10, 10, "p1", TimelineEventKind.CastStart, 456, "Boss cast", 123, 99, null, 5, 1);
+            Check(PresetEventBinding.TryApply(rule, observed));
+            Check(rule.Id == "my-rule" && rule.PhaseId == "p2" && rule.Text == "Move north" && rule.Output == PresetOutput.Party);
+            Check(rule.Trigger == PresetTriggerKind.CastStart && rule.ActionId == 456 && rule.SourceBaseId == 123);
+            Check(rule.StatusId == 0 && rule.MarkerId == 0 && rule.StatusParam == null && rule.ResolvedCallId == "" && rule.ExpectedResult == null);
+            Check(rule.AtSeconds == 0 && rule.OffsetSeconds == 0);
+        });
+        test("Preset editor: unknown actors and raw marker observations leave drafts unchanged", () =>
+        {
+            var rule = new PresetRule { Label = "Keep", ActionId = 111, SourceBaseId = 222 };
+            var observed = new TimelineEvent(1, 10, 10, "p1", TimelineEventKind.CastStart, 456, "Unknown", 0, 99, null, 5, 1);
+            Check(!PresetEventBinding.TryApply(rule, observed));
+            Check(!PresetEventBinding.TryApply(rule, observed with { Kind = TimelineEventKind.Marker, RawOnly = true }));
+            Check(!PresetEventBinding.TryApply(rule, observed with { Kind = TimelineEventKind.ResolvedCall, CallId = "" }));
+            Check(rule.Label == "Keep" && rule.ActionId == 111 && rule.SourceBaseId == 222);
+        });
+        test("Preset editor: status, marker and computed answer retain their own ID domains", () =>
+        {
+            var rule = new PresetRule();
+            var observed = new TimelineEvent(1, 10, 10, "p1", TimelineEventKind.StatusGain, 456, "Debuff", 123, 99, 22, 0, 1);
+            Check(PresetEventBinding.TryApply(rule, observed));
+            Check(rule.StatusId == 456 && rule.StatusParam == 22 && rule.ActionId == 0);
+            Check(PresetEventBinding.TryApply(rule, observed with { Kind = TimelineEventKind.Marker }));
+            Check(rule.MarkerId == 456 && rule.StatusId == 0 && rule.StatusParam == null);
+            Check(PresetEventBinding.TryApply(rule, observed with { Kind = TimelineEventKind.ResolvedCall, CallId = "ice", Name = "Ice - FAKE" }));
+            Check(rule.Trigger == PresetTriggerKind.ResolvedCall && rule.ResolvedCallId == "ice" && rule.ExpectedResult == "Ice - FAKE");
+            Check(rule.MarkerId == 0 && rule.StatusId == 0 && rule.ActionId == 0);
+        });
         test("Presets: generated built-ins preserve all existing answers and contain twelve UMAD outcome variants", () =>
         {
             var profiles = PresetFactory.BuiltIns();
@@ -18,7 +96,7 @@ internal static class PresetTests
             {
                 var original = r.ExpectedResult ?? r.Label;
                 var answer = PresetResolver.Resolve(p, r.ResolvedCallId, original, 1);
-                Check(answer.Enabled && answer.Text == original && answer.Output == PresetOutput.Inherit);
+                Check(answer.Enabled && answer.Text == original && answer.Output == (p.EncounterId == "umad" ? r.ResolvedCallId switch { "tsunami" => PresetOutput.Party, "inferno" => PresetOutput.Shout, _ => PresetOutput.Yell } : PresetOutput.Inherit));
             }
         });
         test("Presets: cloning and staging copy never mutate built-ins or each other", () =>

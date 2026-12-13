@@ -13,14 +13,13 @@ internal enum WorkspacePage { Overview, Encounters, Presets, Timeline, Practice,
 // Epithet's Atelier shell, adapted to a callout workspace. No encounter state lives here.
 internal sealed partial class PluginUi : IDisposable
 {
-    private static readonly (WorkspacePage Page, string Title, string Subtitle, FontAwesomeIcon Icon)[] Pages =
+    private static readonly (WorkspacePage Page, string Title, FontAwesomeIcon Icon)[] Pages =
     [
-        (WorkspacePage.Overview, "Home", "Enable callouts, choose output, and see what is happening.", FontAwesomeIcon.Star),
-        (WorkspacePage.Encounters, "Fights & callouts", "Choose a fight or edit its instructions.", FontAwesomeIcon.Users),
-        (WorkspacePage.Timeline, "Timeline", "Observed mechanics, IDs and times.", FontAwesomeIcon.Clock),
-        (WorkspacePage.Practice, "Tools", "Optional recordings, replay and diagnostics.", FontAwesomeIcon.Wrench),
+        (WorkspacePage.Overview, "Start", FontAwesomeIcon.Comment),
+        (WorkspacePage.Encounters, "Presets", FontAwesomeIcon.Users),
+        (WorkspacePage.Timeline, "Activity", FontAwesomeIcon.Clock),
+        (WorkspacePage.Practice, "Diagnostics", FontAwesomeIcon.Wrench),
     ];
-    private int fightSection;
     private int NavigationIndex => Math.Max(0, Array.FindIndex(Pages, p => p.Page == page));
     private WorkspacePage page;
     private long sectionStart = Environment.TickCount64;
@@ -37,7 +36,7 @@ internal sealed partial class PluginUi : IDisposable
     private Vector2 resizeMouse;
     private Vector2 resizeOrigin;
     private int resizeEdge;
-    private int practiceSection;
+    private bool showHelp;
     private int encounterCategory;
 
     internal void Show()
@@ -49,8 +48,8 @@ internal sealed partial class PluginUi : IDisposable
 
     private void Navigate(WorkspacePage destination)
     {
-        if (destination == WorkspacePage.Presets) { fightSection = 1; destination = WorkspacePage.Encounters; }
-        else if (destination == WorkspacePage.Help) { practiceSection = 4; destination = WorkspacePage.Practice; }
+        if (destination == WorkspacePage.Presets) { destination = WorkspacePage.Encounters; }
+        else if (destination == WorkspacePage.Help) { showHelp = true; destination = WorkspacePage.Practice; }
         if (page == destination) return;
         page = destination;
         sectionStart = Environment.TickCount64;
@@ -89,7 +88,6 @@ internal sealed partial class PluginUi : IDisposable
             var rail = (config.CompactNavigation ? 64 : 184) * s;
             var header = 52 * s;
             var footer = 32 * s;
-            if (!folded) Ambient.Draw(dl, origin + new Vector2(rail, header), origin + dimensions - new Vector2(1, footer));
             DrawAppBar(origin, dimensions, s);
             if (folded) return;
             var height = MathF.Max(1, dimensions.Y - header - footer);
@@ -105,8 +103,9 @@ internal sealed partial class PluginUi : IDisposable
                 if (content.Success)
                 {
                     using var reveal = Motion.PushReveal(Motion.Reveal(sectionStart, Themes.Current.RevealMs), 5);
-                    PageHeader.Draw(Pages[NavigationIndex].Title, Pages[NavigationIndex].Subtitle);
-                    if (simulator) UiKit.Note("Isolated simulator is active. It never sends chat.", warning: true);
+                    using (Fonts.PushHeadline()) ImGui.TextColored(Styling.TextStrong, Pages[NavigationIndex].Title);
+                    ImGui.Spacing();
+                    if (simulator) UiKit.Note("Manual simulator active", warning: true);
                     switch (page)
                     {
                         case WorkspacePage.Overview: DrawOverview(); break;
@@ -120,7 +119,7 @@ internal sealed partial class PluginUi : IDisposable
             }
             Paint.Hairline(dl, origin + new Vector2(rail, dimensions.Y - footer), origin + dimensions - new Vector2(12 * s, footer));
             TextDraw.At("/snappycalls", origin + new Vector2(rail + 24 * s, dimensions.Y - 23 * s), Styling.TextSecondary);
-            TextDraw.Right(InCombat ? "IN COMBAT · changes may be locked" : live.TestMode ? "PRACTICE / REPLAY" : "Changes save automatically · presets use Save",
+            TextDraw.Right(InCombat ? "In combat" : live.TestMode ? "Manual session" : "",
                 origin.X + dimensions.X - 30 * s, origin.Y + dimensions.Y - 23 * s, Styling.TextDim);
             DrawResizeHandles(origin, dimensions, minimum, maximum, s);
         }
@@ -133,8 +132,8 @@ internal sealed partial class PluginUi : IDisposable
         Paint.Fill(dl, origin, origin + new Vector2(size.X, 52 * s), Styling.Surface1, Styling.WindowRounding * s);
         TextDraw.IconCentered(FontAwesomeIcon.Comment, origin + new Vector2(30, 26) * s, Styling.AccentGlow);
         using (Fonts.PushHeadline()) TextDraw.At("SnappyCalls", origin + new Vector2(55 * s, (52 * s - ImGui.GetFontSize()) / 2), Styling.TextStrong);
-        TextDraw.At("0.7.0", origin + new Vector2(200, 19) * s, Styling.TextDim);
-        var status = !config.LiveEnabled ? "CALLOUTS PAUSED" : live.TestMode ? "RECORDING / REPLAY" : live.AnoMech.Active ? "ANOMECH AUTO" : "LIVE ENABLED";
+        TextDraw.At("0.7.5", origin + new Vector2(200, 19) * s, Styling.TextDim);
+        var status = !config.LiveEnabled ? "PAUSED" : live.TestMode ? "MANUAL SESSION" : live.AnoMech.Active || live.AnoMech.UnsupportedScenario ? "ANOMECH" : "ON";
         var color = config.LiveEnabled ? Styling.AccentMint : Styling.AccentRose;
         var statusWidth = ImGui.CalcTextSize(status).X + 30 * s;
         var statusPos = origin + new Vector2(size.X - statusWidth - 100 * s, 13 * s);
@@ -163,23 +162,25 @@ internal sealed partial class PluginUi : IDisposable
         var p = ImGui.GetCursorScreenPos() + new Vector2(4, 12) * s;
         var width = ImGui.GetContentRegionAvail().X - 8 * s;
         var h = 44 * s;
-        var index = Motion.Approach(Motion.Key("nav.selection"), NavigationIndex, 15);
-        var highlight = p + new Vector2(0, index * 52 * s);
-        Paint.Glass(ImGui.GetWindowDrawList(), highlight, highlight + new Vector2(width, h), 10 * s, Styling.AccentGlow, .20f);
         for (var i = 0; i < Pages.Length; i++)
         {
-            ImGui.SetCursorScreenPos(p + new Vector2(0, i * 52 * s));
-            var at = ImGui.GetCursorScreenPos();
+            var y = i == Pages.Length - 1
+                ? MathF.Max(p.Y + 3 * 52 * s + 20 * s, ImGui.GetWindowPos().Y + ImGui.GetWindowSize().Y - h - 16 * s)
+                : p.Y + i * 52 * s;
+            var at = new Vector2(p.X, y);
+            if (i == Pages.Length - 1)
+                Paint.Hairline(ImGui.GetWindowDrawList(), at - new Vector2(0, 10 * s), at + new Vector2(width, -10 * s));
+            ImGui.SetCursorScreenPos(at);
             var hit = Hit.Area("##nav-" + i, new Vector2(width, h));
             var hover = Motion.Hover(Motion.Key("nav.hover-" + i), hit.Hovered);
-            if (i != NavigationIndex && hover > .01f) Paint.Glass(ImGui.GetWindowDrawList(), at, at + new Vector2(width, h), 10 * s, Styling.AccentGlow, .05f, hover);
-            var ink = i == NavigationIndex ? Styling.AccentGlowSoft : Styling.Mix(Styling.TextDim, Styling.TextStrong, hover);
+            if (i == NavigationIndex) Paint.Glass(ImGui.GetWindowDrawList(), at, at + new Vector2(width, h), 8 * s, Styling.AccentGlow, .14f);
+            else if (hover > .01f) Paint.Glass(ImGui.GetWindowDrawList(), at, at + new Vector2(width, h), 8 * s, Styling.AccentGlow, .04f, hover);
+            var ink = i == NavigationIndex ? Styling.TextStrong : Styling.Mix(Styling.TextDim, Styling.TextStrong, hover);
             TextDraw.IconCentered(Pages[i].Icon, at + new Vector2(22 * s, h / 2), ink);
             if (!config.CompactNavigation) TextDraw.At(TextDraw.Truncate(Pages[i].Title, width - 49 * s), at + new Vector2(43 * s, (h - ImGui.GetFontSize()) / 2), ink);
             if (hit.Hovered) Tooltip.Show(Pages[i].Title);
             if (hit.Clicked) Navigate(Pages[i].Page);
         }
-        ImGui.SetCursorScreenPos(p + new Vector2(0, Pages.Length * 52 * s));
         ImGui.Dummy(Vector2.One);
     }
 

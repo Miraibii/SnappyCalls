@@ -7,6 +7,23 @@ internal static class AutomaticPracticeTests
 {
     internal static void Run(Action<string, Action> test)
     {
+        test("Automatic practice: unsupported announcements cannot revive stale bosses from the previous exercise", () =>
+        {
+            var lifecycle = new AutomaticPracticeLifecycle();
+            lifecycle.Observe(Frame(0, Boss(0x4000FE10)), true);
+            lifecycle.Start(AutomaticPractice.ParseStart("[AnoMech] Starting: Dancing Mad — P3 Black Hole"), 1);
+            Check(lifecycle.UnsupportedScenario && lifecycle.Target == null);
+            Check(lifecycle.Observe(Frame(1.05, Boss(0x4000FE10)), true) == null);
+            lifecycle.Start(AutomaticPractice.ParseStart("[AnoMech] Starting: Dancing Mad — P4 Kefka Says"), 2);
+            Check(!lifecycle.UnsupportedScenario && lifecycle.Observe(Frame(2.05, Boss(0x4000FE10)), true)?.Key == "umad");
+        });
+        test("Automatic practice: disabling recognition clears unsupported-scene ownership before anonymous detection resumes", () =>
+        {
+            var lifecycle = new AutomaticPracticeLifecycle(); lifecycle.Start(null, 0);
+            Check(lifecycle.UnsupportedScenario);
+            Check(lifecycle.Observe(Frame(1, Boss(0x4000FE10)), false) == null && !lifecycle.UnsupportedScenario);
+            Check(lifecycle.Observe(Frame(2, Boss(0x4000FE10)), true)?.Key == "umad");
+        });
         test("Automatic practice: source-format announcements map every known zone and both UMAD modes", () =>
         {
             foreach (var e in UltimateCatalog.Encounters.Where(e => e.Kind == UltimateModuleKind.CastPack))

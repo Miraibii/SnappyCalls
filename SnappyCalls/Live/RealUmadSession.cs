@@ -14,8 +14,10 @@ internal sealed class RealUmadSession(Configuration config, PresetWorkspace pres
     private HeadmarkerObserver? markers;
     private HeadmarkerCalibration calibration = new();
     private RaidCalloutSolver solver = new();
+    private readonly RealLimitCutObserver realLc = new();
     private AnoMechObserver panelObserver = new(config.Role);
     private readonly RaidChatOutbox outbox = new();
+    private readonly RaidChatOutbox lcPartyOutbox = new(10);
     private readonly List<CombatSnapshot> frames = [];
     private readonly List<RecordedCallout> requests = [];
     private bool previousCombat = Services.Condition[ConditionFlag.InCombat];
@@ -40,22 +42,22 @@ internal sealed class RealUmadSession(Configuration config, PresetWorkspace pres
     internal bool OwnsDuty => config.EnableRealUmad && Services.ClientState.IsLoggedIn && Services.ClientState.TerritoryType == UmadDutyIds.Territory;
     internal bool ReadyForCustomOutput => armed;
     internal void RequestPartyTest() => partyTestRequested = true;
-    internal void ClearPendingOutput() => outbox.Clear();
-    internal bool HasPendingOutput => outbox.Count > 0;
+    internal void ClearPendingOutput() { outbox.Clear(); lcPartyOutbox.Clear(); }
+    internal bool HasPendingOutput => outbox.Count > 0 || lcPartyOutbox.Count > 0;
     internal void PollPendingWork() => CompleteSave();
 
     internal void Suspend()
     {
         partyTestRequested = false;
         if (suspended) return;
-        Save(); markers?.Dispose(); markers = null; outbox.Clear();
-        solver.Reset(); panelObserver = new(config.Role); calibration = new(); recordingP4 = false;
+        Save(); markers?.Dispose(); markers = null; outbox.Clear(); lcPartyOutbox.Clear();
+        solver.Reset(); realLc.Reset(); panelObserver = new(config.Role); calibration = new(); recordingP4 = false;
         armed = false; suspended = true;
     }
 
     internal void Reset(string reason)
     {
-        Save(); solver.Reset(); panelObserver = new(config.Role); outbox.Clear(); calibration = new(); armed = false; recordingP4 = false;
+        Save(); solver.Reset(); realLc.Reset(); panelObserver = new(config.Role); outbox.Clear(); lcPartyOutbox.Clear(); calibration = new(); armed = false; recordingP4 = false;
         previousCombat = Services.Condition[ConditionFlag.InCombat];
         markers?.Drain();
         Status = reason + "; waiting for next fresh pull";
@@ -76,7 +78,7 @@ internal sealed class RealUmadSession(Configuration config, PresetWorkspace pres
         {
             if (markers != null)
             {
-                Save(); markers.Dispose(); markers = null; outbox.Clear(); solver.Reset();
+                Save(); markers.Dispose(); markers = null; outbox.Clear(); lcPartyOutbox.Clear(); solver.Reset(); realLc.Reset();
                 panelObserver = new(config.Role); calibration = new(); recordingP4 = false;
             }
             previousCombat = combat; armed = false;
@@ -87,14 +89,14 @@ internal sealed class RealUmadSession(Configuration config, PresetWorkspace pres
         if (markers == null) { markers = new(); markers.Enable(); previousCombat = combat; armed = false; }
         if (!combat)
         {
-            if (previousCombat) { Save(); solver.Reset(); panelObserver = new(config.Role); outbox.Clear(); recordingP4 = false; }
+            if (previousCombat) { Save(); solver.Reset(); realLc.Reset(); panelObserver = new(config.Role); outbox.Clear(); lcPartyOutbox.Clear(); recordingP4 = false; }
             previousCombat = false; armed = true; markers.Drain(); markers.ResetLossCounter();
             Status = "UMAD ready; start a fresh pull from P1 (server validation pending)";
             return;
         }
         if (!previousCombat)
         {
-            solver = new(); panelObserver = new(config.Role); calibration = new(); outbox.Clear(); frames.Clear(); requests.Clear(); History.Clear();
+            solver = new(); realLc.Reset(); panelObserver = new(config.Role); calibration = new(); outbox.Clear(); lcPartyOutbox.Clear(); frames.Clear(); requests.Clear(); History.Clear();
             estimatedBytes = 0; truncated = false; recordingP4 = false;
             origin = Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
             started = DateTimeOffset.UtcNow; nextRead = origin;
@@ -107,7 +109,7 @@ internal sealed class RealUmadSession(Configuration config, PresetWorkspace pres
             timeline.ObserveSnapshot(SnapshotReader.Read(observedAt, []) with { RawLockons = markers.Drain() }, false);
             return;
         }
-        if (lastParty != config.UmadPartyChat) { outbox.Clear(); lastParty = config.UmadPartyChat; }
+        if (lastParty != config.UmadPartyChat) { outbox.Clear(); lcPartyOutbox.Clear(); lastParty = config.UmadPartyChat; }
         var now = Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
         if (now < nextRead) return;
         nextRead = now + .05;
@@ -122,6 +124,7 @@ internal sealed class RealUmadSession(Configuration config, PresetWorkspace pres
         if (markers.Dropped > 0 || markers.Error != null) normalized = [];
         frame = frame with { Lockons = normalized, RawLockons = rawMarkers };
         timeline.ObserveSnapshot(frame, false);
+        ObserveRealLimitCut(frame, markers.Dropped == 0 && markers.Error == null);
         panelObserver.Observe(frame);
         var calls = solver.Observe(frame);
         foreach (var call in calls) timeline.RecordResolved("umad", call, "p4");
@@ -160,8 +163,37 @@ internal sealed class RealUmadSession(Configuration config, PresetWorkspace pres
         var route = canParty ? config.AllowPublicPresetChannels ? "Shared chat (per-rule channels)" : "Party (native /p requests)" : "Echo (local only)";
         Status = solver.Fault != null ? "UMAD: " + solver.Fault :
             $"UMAD experimental: {route}; P4 {(solver.Synchronized ? $"{solver.CalloutCount}/6 calls" : "waiting for opener")}; markers {(calibration.Ready ? "calibrated" : "not calibrated")}";
+        if (config.RealLimitCutEcho && !solver.Synchronized) Status += "; " + realLc.Status + (config.RealLimitCutPartyChat ? $"; LC /p queued: {lcPartyOutbox.Count}" : "; LC private Echo");
         if (markers.Error != null) Status += "; headmarker hook unavailable";
         if (solver.Issue != null) Status += "; " + solver.Issue;
+    }
+
+    private void ObserveRealLimitCut(CombatSnapshot frame, bool reliable)
+    {
+        var playerObjects = Services.Objects.OfType<IPlayerCharacter>().Select(p => p.EntityId).ToHashSet();
+        var aliveParty = Services.Party.Where(p => p.CurrentHP > 0 && playerObjects.Contains(p.EntityId)).Select(p => p.EntityId).ToHashSet();
+        var clones = Services.Objects.Where(a => a.BaseId == UmadLimitCutIds.Clone)
+            .Select(a => new LimitCutClone(a.EntityId, a.BaseId, a.Position.X, a.Position.Z)).Take(17).ToArray();
+        var calls = realLc.Observe(frame, clones, aliveParty, calibration.Ready,
+            reliable && Services.Party.Length == 8 && RaidOutputPolicy.HasPracticeServerParty(Services.Party.PartyId),
+            config.RealLimitCutEcho && !config.DisabledPhases.Contains("umad/p3"));
+        if (!config.RealLimitCutPartyChat)
+        {
+            lcPartyOutbox.Clear();
+            foreach (var call in calls) Echo(call.MacroText, frame.TimeSeconds);
+            if (calls.Length > 0 && config.SeparateCallouts) Echo(EchoCalloutFormatter.Separator, frame.TimeSeconds);
+            return;
+        }
+        var partyAllowed = config.UmadPartyChat && config.NativeCommands && realLc.CanDeliver;
+        if (!partyAllowed) { lcPartyOutbox.Clear(); return; }
+        lcPartyOutbox.Enqueue(calls.Select(call => new RaidCallout("lc:" + call.Number,
+            call.MacroText, frame.TimeSeconds, PresetOutput.Party)), config.SeparateCallouts);
+        if (GameCommandBridge.CanSendParty && lcPartyOutbox.Take(frame.TimeSeconds) is { } message)
+        {
+            // Fixed destination: LC never enters preset routing, Yell/Shout or Echo fallback.
+            if (TryShared(message.Text, PresetOutput.Party)) Record(message.Text, message.ObservedAtSeconds, "Party");
+            else lcPartyOutbox.Clear();
+        }
     }
 
     private bool TryShared(string text, PresetOutput route = PresetOutput.Party)

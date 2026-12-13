@@ -10,9 +10,13 @@ using SnappyCalls.UI.Atelier;
 namespace SnappyCalls.UI;
 
 // Drafts are detached from the active preset. This editor never dispatches output.
-internal sealed class PresetEditorUi(PresetWorkspace workspace, Action onChanged)
+internal sealed class PresetEditorUi(PresetWorkspace workspace, Action onChanged, Configuration config, Action saveConfiguration)
 {
     private EncounterPreset? draft;
+    private string? sourcePresetId;
+    private IReadOnlyList<TimelineEvent> observations = [];
+    private uint observedTerritory;
+    private readonly ArenaEditorUi arenaEditor = new();
     private FightCategory category;
     private string? ruleId;
     private string? phaseId;
@@ -28,32 +32,36 @@ internal sealed class PresetEditorUi(PresetWorkspace workspace, Action onChanged
     private readonly Dictionary<string, string> numberInputs = [];
     private readonly HashSet<string> invalidNumbers = [];
 
-    internal void Draw(bool locked, uint territory, string territoryName)
+    internal void Draw(bool locked, uint territory, string territoryName, IReadOnlyList<TimelineEvent> history)
     {
+        observations = history;
+        observedTerritory = territory;
         if (!initialized)
         {
             initialized = true;
             var initial = workspace.ActiveForTerritory(territory) ?? workspace.All.FirstOrDefault();
             if (initial != null) SetDraft(initial);
         }
-        if (locked) UiKit.Note("Live editing is locked. You can inspect and edit a draft; save it after combat or practice.", true);
+        if (locked) UiKit.Note("Draft only · save after combat or practice", true);
         DrawSelectors(territory, locked);
         if (error != null) UiKit.Note(error, true);
         if (workspace.LastError != null) UiKit.Note(workspace.LastError, true);
         if (notice != null) UiKit.Note(notice);
         if (draft == null)
         {
-            UiKit.Note("No preset in this category yet. Create a fight or import a JSON preset below.");
+            UiKit.Note("No presets yet");
             DrawNewFight(locked, territory, territoryName);
             DrawImport(locked);
             return;
         }
-        var readOnly = workspace.IsBuiltIn(draft.Id) || draft.IsBuiltIn;
-        var errors = PresetValidator.Validate(draft, allowBuiltIn: readOnly);
+        const bool readOnly = false;
+        var errors = PresetValidator.Validate(draft);
         ImGui.Spacing();
         DrawPresetActions(locked, readOnly, errors);
-        if (readOnly) UiKit.Note("Built-in template · Clone preset to edit its callouts.");
-        else ImGui.TextColored(dirty ? Styling.AccentGlow : Styling.TextSecondary, dirty ? "Unsaved draft" : "Saved user preset");
+        if (draft == null) return;
+        ImGui.TextColored(dirty ? Styling.AccentGlow : Styling.TextSecondary,
+            dirty ? "Unsaved" : sourcePresetId != draft.Id ? "Template" : "Saved");
+        UiKit.Hint("Editing a template saves a personal copy. Changes apply only after Save.");
         if (errors.Count > 0 || invalidNumbers.Count > 0)
         {
             if (ImGui.CollapsingHeader("Validation issues (" + (errors.Count + invalidNumbers.Count) + ")"))
@@ -62,7 +70,8 @@ internal sealed class PresetEditorUi(PresetWorkspace workspace, Action onChanged
                 if (invalidNumbers.Count > 0) UiKit.Note("A numeric ID is invalid. Use decimal or a 0x-prefixed hex ID.", true);
             }
         }
-        UiKit.Segments("PresetWorkspaceSections", ["Callouts", "Fight & preset", "Import / Export"], ref editorSection);
+        UiKit.Segments("PresetWorkspaceSections", ["Mechanics", "Details", "Share", "Arena"], ref editorSection);
+        if (editorSection == 3 && arenaEditor.Draw(draft)) dirty = true;
         if (editorSection == 0)
         {
             ImGui.Spacing();
@@ -85,7 +94,6 @@ internal sealed class PresetEditorUi(PresetWorkspace workspace, Action onChanged
         }
         if (editorSection == 1)
         {
-            UiKit.Note("Names organize your presets. A phase start cast controls when its timeline begins.");
             ImGui.BeginDisabled(readOnly);
             var name = draft.Name;
             if (UiKit.InputText("Preset name", ref name, 96)) { draft.Name = name; dirty = true; }
@@ -102,7 +110,7 @@ internal sealed class PresetEditorUi(PresetWorkspace workspace, Action onChanged
             }
             ImGui.EndDisabled();
             ImGui.EndDisabled();
-            ImGui.TextDisabled($"Territory {draft.TerritoryId} · {draft.EncounterId}");
+            if (ImGui.CollapsingHeader("Advanced##preset")) ImGui.TextDisabled($"Territory {draft.TerritoryId} · {draft.EncounterId}");
             DrawNewFight(locked, territory, territoryName);
         }
         if (editorSection == 2)
@@ -129,28 +137,21 @@ internal sealed class PresetEditorUi(PresetWorkspace workspace, Action onChanged
 
     private void DrawSelectors(uint territory, bool locked)
     {
-        var wide = ImGui.GetContentRegionAvail().X >= 740 * ImGuiHelpers.GlobalScale;
-        if (ImGui.BeginTable("PresetSelectors", wide ? 3 : 1, ImGuiTableFlags.SizingStretchProp))
+        var selectedCategory = (int)category;
+        UiKit.Segments("PresetCategories", ["Ultimate", "Extreme Trial", "Savage"], ref selectedCategory);
+        if (selectedCategory != (int)category && CanSwitchDraft())
+        {
+            category = (FightCategory)selectedCategory;
+            var first = workspace.All.FirstOrDefault(p => p.Category == category);
+            if (first != null) SetDraft(first); else ClearDraft();
+        }
+        var wide = ImGui.GetContentRegionAvail().X >= 620 * ImGuiHelpers.GlobalScale;
+        if (ImGui.BeginTable("PresetSelectors", wide ? 2 : 1, ImGuiTableFlags.SizingStretchProp))
         {
             ImGui.TableNextColumn();
-            if (UiKit.BeginCombo("Category", CategoryName(category)))
-            {
-                foreach (var value in Enum.GetValues<FightCategory>())
-                    if (ImGui.Selectable(CategoryName(value), category == value))
-                    {
-                        if (!CanSwitchDraft()) continue;
-                        category = value;
-                        var first = workspace.All.FirstOrDefault(p => p.Category == category);
-                        if (first != null) SetDraft(first); else ClearDraft();
-                    }
-                ImGui.EndCombo();
-            }
-
-            ImGui.TableNextColumn();
-            var fights = workspace.All.Where(p => p.Category == category).GroupBy(p => p.EncounterId).ToArray();
             if (UiKit.BeginCombo("Fight", draft?.FightName ?? "Choose fight"))
             {
-                foreach (var fight in fights)
+                foreach (var fight in workspace.All.Where(p => p.Category == category).GroupBy(p => p.EncounterId))
                 {
                     var first = fight.First();
                     if (ImGui.Selectable(first.FightName + "##" + first.EncounterId, draft?.EncounterId == first.EncounterId) && CanSwitchDraft())
@@ -158,12 +159,12 @@ internal sealed class PresetEditorUi(PresetWorkspace workspace, Action onChanged
                 }
                 ImGui.EndCombo();
             }
-
             ImGui.TableNextColumn();
-            if (UiKit.BeginCombo("Preset", draft?.Name ?? "Choose preset"))
+            var source = workspace.All.FirstOrDefault(p => p.Id == sourcePresetId);
+            if (UiKit.BeginCombo("Preset", dirty ? draft?.Name ?? "New preset" : source?.Name ?? draft?.Name ?? "Choose preset"))
             {
                 foreach (var preset in workspace.All.Where(p => p.Category == category && p.EncounterId == draft?.EncounterId))
-                    if (ImGui.Selectable(preset.Name + (preset.IsBuiltIn ? " [built-in]" : "") + "##" + preset.Id, draft?.Id == preset.Id) && CanSwitchDraft()) SetDraft(preset);
+                    if (ImGui.Selectable(preset.Name + "##" + preset.Id, sourcePresetId == preset.Id) && CanSwitchDraft()) SetDraft(preset);
                 ImGui.EndCombo();
             }
             ImGui.EndTable();
@@ -173,36 +174,54 @@ internal sealed class PresetEditorUi(PresetWorkspace workspace, Action onChanged
             if (!CanSwitchDraft()) return;
             var current = workspace.ActiveForTerritory(territory);
             if (current != null) SetDraft(current);
-            else notice = "No preset for the current territory. Use Create fight below.";
+            else { editorSection = 1; notice = "Create a preset for this fight below."; }
         }
         if (draft != null)
         {
-            ImGui.BeginDisabled(locked || dirty || !workspace.All.Any(p => p.Id == draft.Id));
-            if (UiKit.Button("Activate preset"))
+            var savedId = workspace.All.Any(p => p.Id == draft.Id) ? draft.Id : sourcePresetId;
+            ImGui.SameLine();
+            ImGui.BeginDisabled(locked || dirty || savedId == null || !workspace.All.Any(p => p.Id == savedId));
+            if (UiKit.Button("Use preset") && savedId != null)
+                if (workspace.Select(savedId)) { notice = "Preset selected"; onChanged(); }
+            ImGui.EndDisabled();
+            if (savedId != null && workspace.ActiveForTerritory(draft.TerritoryId)?.Id == savedId)
+            { ImGui.SameLine(); ImGui.TextDisabled("Active"); }
+            var known = SnappyCalls.Core.UltimateCatalog.ForTerritory(draft.TerritoryId);
+            var enabled = known?.Id == "umad" ? config.EnableRealUmad
+                : known != null ? config.EnabledUltimatePacks.Contains(known.Id) : config.EnabledCustomFights.Contains(draft.TerritoryId);
+            ImGui.BeginDisabled(locked);
+            if (UiKit.Toggle("Fight enabled", ref enabled))
             {
-                if (workspace.Select(draft.Id)) { notice = "Preset selected. Enable the fight under Encounters for live use."; onChanged(); }
+                if (known?.Id == "umad") config.EnableRealUmad = enabled;
+                else if (known != null)
+                { if (enabled) config.EnabledUltimatePacks.Add(known.Id); else config.EnabledUltimatePacks.Remove(known.Id); }
+                else
+                { if (enabled) config.EnabledCustomFights.Add(draft.TerritoryId); else config.EnabledCustomFights.Remove(draft.TerritoryId); }
+                onChanged(); saveConfiguration();
             }
             ImGui.EndDisabled();
-            if (workspace.ActiveForTerritory(draft.TerritoryId)?.Id == draft.Id) { ImGui.SameLine(); ImGui.TextDisabled("Active preset"); }
+            UiKit.Hint("Enables this fight's existing recognition and preset rules. It does not add unsupported mechanics.");
         }
     }
 
     private void DrawNewFight(bool locked, uint territory, string territoryName)
     {
-        if (!ImGui.CollapsingHeader("Create fight in " + CategoryName(category))) return;
+        if (!ImGui.CollapsingHeader("New fight / preset")) return;
         ImGui.BeginDisabled(locked || dirty);
-        if (UiKit.Button("Use current territory"))
+        if (UiKit.Button("Use current fight"))
         { newTerritory = territory.ToString(CultureInfo.InvariantCulture); newFightName = territoryName; }
-        UiKit.InputText("New fight name", ref newFightName, 128);
-        UiKit.InputText("Territory ID (decimal or 0x hex)", ref newTerritory, 24);
-        if (UiKit.Button("Create fight and preset"))
+        UiKit.InputText("Fight name", ref newFightName, 128);
+        if (newTerritory.Length == 0) ImGui.TextDisabled("Choose current fight or set a territory under Advanced");
+        if (ImGui.CollapsingHeader("Advanced##new-fight"))
+            UiKit.InputText("Territory ID", ref newTerritory, 24);
+        if (UiKit.Button("Create preset"))
         {
-            if (!TryId(newTerritory, out var id) || id == 0) error = "Enter a nonzero territory ID.";
+            if (!TryId(newTerritory, out var id) || id == 0) error = "Choose current fight or enter a territory ID under Advanced.";
             else if (string.IsNullOrWhiteSpace(newFightName)) error = "Enter a fight name.";
             else Run(() =>
             {
                 var created = workspace.AddFight(category, newFightName.Trim(), id);
-                if (created != null) { SetDraft(created); onChanged(); notice = "Fight created. Add phase anchors and callout rules; live output stays governed by the master and fight switches."; }
+                if (created != null) { SetDraft(created); onChanged(); notice = "Created · add your mechanics"; }
             });
         }
         ImGui.EndDisabled();
@@ -210,12 +229,12 @@ internal sealed class PresetEditorUi(PresetWorkspace workspace, Action onChanged
 
     private void DrawImport(bool locked, bool expanded = false)
     {
-        if (!expanded && !ImGui.CollapsingHeader("Import / Export JSON")) return;
-        ImGui.TextWrapped("Import validates a detached draft with a new identity. Review it, then Save. Only data is imported; no commands or scripts are executed.");
+        if (!expanded && !ImGui.CollapsingHeader("Import / Export")) return;
+        
         ImGui.BeginDisabled(locked || dirty);
-        if (UiKit.Button("Stage JSON from clipboard")) Run(() => StageImport(ImGui.GetClipboardText()));
+        if (UiKit.Button("Paste preset")) Run(() => StageImport(ImGui.GetClipboardText()));
         UiKit.InputText("Import file path", ref importPath, 1024);
-        if (UiKit.Button("Read file into draft")) Run(() =>
+        if (UiKit.Button("Import file")) Run(() =>
         {
             var info = new FileInfo(importPath.Trim());
             if (!info.Exists || info.Length > 1024 * 1024) throw new InvalidDataException("Choose an existing JSON file of at most 1 MiB.");
@@ -228,9 +247,9 @@ internal sealed class PresetEditorUi(PresetWorkspace workspace, Action onChanged
         });
         ImGui.EndDisabled();
         ImGui.BeginDisabled(draft == null);
-        if (UiKit.Button("Copy draft JSON")) Run(() => { ImGui.SetClipboardText(workspace.Export(draft!)); notice = "Validated preset JSON copied."; });
+        if (UiKit.Button("Copy preset")) Run(() => { ImGui.SetClipboardText(workspace.Export(draft!)); notice = "Validated preset JSON copied."; });
         ImGui.SameLine();
-        if (UiKit.Button("Export draft to new file")) Run(() =>
+        if (UiKit.Button("Export file")) Run(() =>
         {
             var path = workspace.ExportFile(draft!);
             if (path != null) { notice = "Exported: " + path; ImGui.SetClipboardText(path); }
@@ -240,42 +259,38 @@ internal sealed class PresetEditorUi(PresetWorkspace workspace, Action onChanged
 
     private void DrawPresetActions(bool locked, bool readOnly, List<string> errors)
     {
-        if (draft?.EncounterId == "umad")
+        ImGui.BeginDisabled(locked || !dirty || errors.Count > 0 || invalidNumbers.Count > 0);
+        if (UiKit.Button("Save")) Run(() =>
+        {
+            if (workspace.Save(draft!))
+            { sourcePresetId = draft!.Id; dirty = false; error = null; notice = "Saved and selected"; onChanged(); }
+        });
+        ImGui.EndDisabled();
+        ImGui.SameLine();
+        ImGui.BeginDisabled(!dirty);
+        if (UiKit.Button("Discard"))
+        {
+            var original = workspace.All.FirstOrDefault(p => p.Id == sourcePresetId);
+            if (original != null) SetDraft(original); else ClearDraft();
+        }
+        ImGui.EndDisabled();
+        if (ImGui.CollapsingHeader("More actions"))
         {
             ImGui.BeginDisabled(locked || dirty);
-            if (UiKit.Button("Create Puddles / Lines / Cones preset"))
+            if (UiKit.Button("Duplicate")) Run(() =>
             {
-                SetDraft(PresetFactory.MixedChannelUmad()); dirty = true;
-                notice = "New draft: Inferno/Tsunami use Shout, Lightning/Ice use Yell. Review and Save. Enable shared output and preset Yell/Shout permission on Home for public output.";
-            }
+                SetDraft(PresetFactory.Clone(draft!)); dirty = true;
+            });
+            if (draft?.EncounterId == "umad" && UiKit.Button("Puddles / Lines / Cones template"))
+            { SetDraft(PresetFactory.MixedChannelUmad()); dirty = true; notice = "Template ready · Save to keep"; }
             ImGui.EndDisabled();
-        }
-        ImGui.BeginDisabled(locked);
-        if (UiKit.Button("Clone preset")) Run(() =>
-        {
-            var clone = workspace.Clone(draft!);
-            if (clone != null) { SetDraft(clone); onChanged(); }
-        });
-        ImGui.SameLine();
-        ImGui.BeginDisabled(readOnly || !dirty || errors.Count > 0 || invalidNumbers.Count > 0);
-        if (UiKit.Button("Save draft")) Run(() =>
-        {
-            if (workspace.Save(draft!)) { dirty = false; error = null; notice = "Preset saved. Preview changes before Party use."; onChanged(); }
-        });
-        ImGui.EndDisabled();
-        ImGui.EndDisabled();
-        ImGui.SameLine();
-        if (UiKit.Button("Discard draft changes"))
-        {
-            var original = workspace.All.FirstOrDefault(p => p.Id == draft!.Id);
-            if (original != null) SetDraft(original); else ClearDraft();
         }
     }
 
     private void DrawRuleList(bool readOnly)
     {
         ImGui.SetNextItemWidth(-1);
-        ImGui.InputTextWithHint("##RuleSearch", "Search phase, rule or ID", ref search, 100);
+        ImGui.InputTextWithHint("##RuleSearch", "Find mechanic", ref search, 100);
         ImGui.BeginDisabled(readOnly);
         if (UiKit.Button("Add phase"))
         {
@@ -315,14 +330,28 @@ internal sealed class PresetEditorUi(PresetWorkspace workspace, Action onChanged
         if (phase == null) return;
         ImGui.TextUnformatted("Phase: " + phase.Name);
         var enabled = phase.Enabled;
-        if (UiKit.Toggle("Enable phase output", ref enabled)) { phase.Enabled = enabled; dirty = true; }
+        if (UiKit.Toggle("Active##phase", ref enabled)) { phase.Enabled = enabled; dirty = true; }
         var name = phase.Name;
-        if (UiKit.InputText("Phase name", ref name, 96)) { phase.Name = name; dirty = true; }
-        IdInput("Phase start cast ID", phase.Id + "/anchor", phase.StartActionId, n => phase.StartActionId = n);
-        IdInput("Anchor actor BaseId", phase.Id + "/source", phase.SourceBaseId, n => phase.SourceBaseId = n);
-        ImGui.TextWrapped("An observed matching cast sets phase time zero. Labels alone do not detect a phase. The first unanchored phase begins at pull start.");
+        if (UiKit.InputText("Name##phase", ref name, 96)) { phase.Name = name; dirty = true; }
+        if (UiKit.BeginCombo("Phase starts with", phase.StartActionId == 0 ? "Pull start / not set" : "Selected cast"))
+        {
+            if (ImGui.Selectable("Pull start / not set", phase.StartActionId == 0))
+            { phase.StartActionId = phase.SourceBaseId = 0; ClearNumericInputs(phase.Id); dirty = true; }
+            if (draft.TerritoryId == observedTerritory)
+                foreach (var observed in observations.Where(e => e.Kind == TimelineEventKind.CastStart && PresetEventBinding.CanBind(e))
+                    .Reverse().DistinctBy(e => (e.Id, e.SourceBaseId)).Take(100))
+                    if (ImGui.Selectable(observed.Name + "##anchor-" + observed.Sequence))
+                    { phase.StartActionId = observed.Id; phase.SourceBaseId = observed.SourceBaseId; ClearNumericInputs(phase.Id); dirty = true; }
+            ImGui.EndCombo();
+        }
+        UiKit.Hint("Choose an observed cast to recognize this phase. Later phases need a start cast.");
+        if (ImGui.CollapsingHeader("Advanced##phase"))
+        {
+            IdInput("Start cast ID", phase.Id + "/anchor", phase.StartActionId, n => phase.StartActionId = n);
+            IdInput("Boss ID", phase.Id + "/source", phase.SourceBaseId, n => phase.SourceBaseId = n);
+        }
         ImGui.BeginDisabled(draft.Phases.Count <= 1);
-        if (UiKit.Button("Remove phase and its callouts from draft"))
+        if (UiKit.Button("Delete phase and callouts"))
         {
             var removed = draft.Rules.Where(r => r.PhaseId == phase.Id).Select(r => r.Id + "/").Append(phase.Id + "/").ToArray();
             draft.Rules.RemoveAll(r => r.PhaseId == phase.Id); draft.Phases.Remove(phase);
@@ -336,11 +365,11 @@ internal sealed class PresetEditorUi(PresetWorkspace workspace, Action onChanged
 
     private static string OutputLabel(PresetOutput output) => output switch
     {
-        PresetOutput.Inherit => "Inherit live/practice output",
+        PresetOutput.Inherit => "Default",
         PresetOutput.Echo => "Echo (only you)",
         PresetOutput.Party => "Party /p",
-        PresetOutput.Yell => "Yell /yell (default yellow)",
-        PresetOutput.Shout => "Shout /shout (default orange)",
+        PresetOutput.Yell => "Yell /yell",
+        PresetOutput.Shout => "Shout /shout",
         _ => "Unknown",
     };
 
@@ -349,19 +378,38 @@ internal sealed class PresetEditorUi(PresetWorkspace workspace, Action onChanged
         var rule = draft!.Rules.FirstOrDefault(r => r.Id == ruleId);
         if (rule == null) { ImGui.TextDisabled("Select a callout on the left to edit its condition and text."); return; }
         var enabled = rule.Enabled;
-        if (UiKit.Toggle("Enable callout", ref enabled)) { rule.Enabled = enabled; dirty = true; }
+        if (UiKit.Toggle("Active##callout", ref enabled)) { rule.Enabled = enabled; dirty = true; }
         var label = rule.Label;
-        if (UiKit.InputText("Mechanic label", ref label, 128)) { rule.Label = label; dirty = true; }
+        if (UiKit.InputText("Mechanic", ref label, 128)) { rule.Label = label; dirty = true; }
         if (UiKit.BeginCombo("Phase", draft.Phases.FirstOrDefault(p => p.Id == rule.PhaseId)?.Name ?? rule.PhaseId))
         {
             foreach (var phase in draft.Phases)
                 if (ImGui.Selectable(phase.Name + "##to-" + phase.Id, rule.PhaseId == phase.Id)) { rule.PhaseId = phase.Id; phaseId = phase.Id; dirty = true; }
             ImGui.EndCombo();
         }
+        DrawEventPicker(rule);
+        if (draft.Arena?.Areas.Count > 0)
+        {
+            var area = draft.Arena.Areas.FirstOrDefault(a => a.Id == rule.TargetAreaId);
+            if (UiKit.BeginCombo("Arena target", area?.Name ?? "None"))
+            {
+                if (ImGui.Selectable("None", rule.TargetAreaId == null))
+                {
+                    if (area != null) rule.Text = rule.Text.Replace("{area}", area.Name, StringComparison.Ordinal);
+                    rule.TargetAreaId = null; dirty = true;
+                }
+                foreach (var target in draft.Arena.Areas)
+                    if (ImGui.Selectable(target.Name + "##target-" + target.Id, rule.TargetAreaId == target.Id))
+                    { rule.TargetAreaId = target.Id; dirty = true; }
+                ImGui.EndCombo();
+            }
+            if (rule.TargetAreaId != null && UiKit.Button("Use target in message")) { rule.Text = "Go to {area}"; dirty = true; }
+            UiKit.Hint("{area} inserts your target's name. It does not detect whether that area is safe.");
+        }
         var text = rule.Text;
-        if (UiKit.InputText("Callout text", ref text, 400)) { rule.Text = text; dirty = true; }
-        UiKit.Note("{default} keeps the answer. UMAD set calls also support {set} for the observed 1st/2nd set.");
-        if (UiKit.BeginCombo("Destination", OutputLabel(rule.Output)))
+        if (UiKit.InputText("Message", ref text, 400)) { rule.Text = text; dirty = true; }
+        UiKit.Hint("{default}: detected answer. {set}: observed UMAD set.");
+        if (UiKit.BeginCombo("Channel", OutputLabel(rule.Output)))
         {
             foreach (var output in Enum.GetValues<PresetOutput>())
                 if (ImGui.Selectable(OutputLabel(output), rule.Output == output)) { rule.Output = output; dirty = true; }
@@ -369,15 +417,15 @@ internal sealed class PresetEditorUi(PresetWorkspace workspace, Action onChanged
         }
         if (ImGui.IsItemHovered()) ImGui.SetTooltip("Inherit follows live/practice output. Echo stays private. Yell/Shout require the public-channel option and shared output. Chat colors can be customized in FFXIV.");
         ImGui.Separator();
-        ImGui.TextUnformatted("Text preview (never sent)");
-        ImGui.TextWrapped(PresetResolver.Render(rule.Text, rule.ExpectedResult ?? rule.Label, 1) ?? "Invalid message template");
-        if (rule.Text.Contains("{set}", StringComparison.Ordinal)) ImGui.TextDisabled("Preview shows set 1. Live output uses the observed set.");
-        if (ImGui.CollapsingHeader("Trigger conditions and timing"))
+        ImGui.TextUnformatted("Preview");
+        ImGui.TextWrapped(PresetResolver.RenderRule(draft, rule, rule.ExpectedResult ?? rule.Label, 1) ?? "Invalid message template");
+        UiKit.Hint("Preview only. No chat is sent.");
+        if (ImGui.CollapsingHeader("Advanced##trigger"))
         {
-            if (UiKit.BeginCombo("Trigger", rule.Trigger.ToString()))
+            if (UiKit.BeginCombo("Trigger", TriggerLabel(rule.Trigger)))
             {
                 foreach (var trigger in Enum.GetValues<PresetTriggerKind>())
-                    if (ImGui.Selectable(trigger.ToString(), rule.Trigger == trigger))
+                    if (ImGui.Selectable(TriggerLabel(trigger), rule.Trigger == trigger))
                     {
                         rule.Trigger = trigger; rule.ResolvedCallId = ""; rule.ExpectedResult = null;
                         rule.ActionId = rule.StatusId = rule.MarkerId = 0; rule.StatusParam = null;
@@ -395,7 +443,7 @@ internal sealed class PresetEditorUi(PresetWorkspace workspace, Action onChanged
                     if (UiKit.InputText("Solver call key", ref key, 100)) { rule.ResolvedCallId = key; dirty = true; }
                     var result = rule.ExpectedResult ?? "";
                     if (UiKit.InputText("Exact original answer (optional)", ref result, 240)) { rule.ExpectedResult = result.Length == 0 ? null : result; dirty = true; }
-                    ImGui.TextWrapped("Changes an existing computed answer. It does not replace the UMAD Real/Fake solver. Keep separate original-answer conditions for REAL and FAKE.");
+                    UiKit.Hint("Overrides the selected answer; Real/Fake detection stays with the mechanic engine.");
                     break;
                 case PresetTriggerKind.CastStart:
                     IdInput("Cast action ID", rule.Id + "/action", rule.ActionId, n => rule.ActionId = n);
@@ -414,21 +462,22 @@ internal sealed class PresetEditorUi(PresetWorkspace workspace, Action onChanged
                     break;
                 case PresetTriggerKind.Timeline:
                     SecondsInput("Expected phase time (seconds)", rule.AtSeconds, n => rule.AtSeconds = n);
-                    ImGui.TextWrapped("Scheduled entries are expected, not observed. They need a reliable pull/phase anchor and cannot predict an unknown random mechanic.");
+                    UiKit.Hint("Expected timing requires a reliable phase start; random mechanics cannot be predicted.");
                     break;
             }
             if (rule.Trigger != PresetTriggerKind.ResolvedCall)
                 SecondsInput(rule.Trigger == PresetTriggerKind.Timeline ? "Time offset (negative = advance warning)" : "Delay after observation (seconds)", rule.OffsetSeconds, n => rule.OffsetSeconds = n);
         }
-        if (UiKit.Button("Remove this callout from draft"))
+        if (UiKit.Button("Delete callout"))
         { draft.Rules.Remove(rule); invalidNumbers.RemoveWhere(k => k.StartsWith(rule.Id + "/", StringComparison.Ordinal)); ruleId = null; dirty = true; }
     }
 
     internal void OpenEvent(TimelineEvent observed, uint territory, string territoryName)
     {
-        if (observed.RawOnly) { notice = "Raw / unresolved marker IDs cannot be used as normalized rule triggers."; return; }
+        if (!PresetEventBinding.CanBind(observed)) { notice = "Event needs verified IDs before use."; return; }
         if (dirty && draft?.TerritoryId != territory) { notice = "Save or discard the current draft before creating a rule for another fight."; return; }
         var selected = workspace.ActiveForTerritory(territory);
+        var restoreId = dirty && draft != null ? sourcePresetId : selected?.Id;
         var target = dirty && draft != null ? workspace.DraftCopy(draft) : selected == null ? new EncounterPreset { Name = territoryName + " custom", FightName = territoryName, Category = category, TerritoryId = territory, EncounterId = "territory-" + territory }
             : selected.IsBuiltIn ? PresetFactory.Clone(selected) : workspace.DraftCopy(selected);
         if (observed.Kind == TimelineEventKind.ResolvedCall)
@@ -437,51 +486,88 @@ internal sealed class PresetEditorUi(PresetWorkspace workspace, Action onChanged
                 ?? target.Rules.FirstOrDefault(r => r.Trigger == PresetTriggerKind.ResolvedCall && r.ResolvedCallId == observed.CallId && r.ExpectedResult == null);
             if (existing != null)
             {
-                SetDraft(target); ruleId = existing.Id; phaseId = existing.PhaseId; dirty = true;
-                notice = "Existing computed-answer rule selected in a detached draft. Edit its text, then Save outside combat.";
+                SetDraft(target); sourcePresetId = restoreId; ruleId = existing.Id; phaseId = existing.PhaseId; dirty = true;
+                notice = "Mechanic selected · edit and Save";
                 return;
             }
         }
         var phase = target.Phases.FirstOrDefault(p => p.Id == observed.PhaseId) ?? target.Phases.First();
-        var rule = new PresetRule
+        var rule = new PresetRule { PhaseId = phase.Id, Text = observed.Name };
+        PresetEventBinding.TryApply(rule, observed);
+        target.Rules.Add(rule); SetDraft(target); sourcePresetId = restoreId; ruleId = rule.Id; phaseId = phase.Id; dirty = true;
+        notice = "Mechanic added · edit and Save";
+    }
+
+    private void DrawEventPicker(PresetRule rule)
+    {
+        var summary = rule.Trigger switch
         {
-            PhaseId = phase.Id,
-            Label = observed.Name,
-            Text = observed.Name,
-            Trigger = observed.Kind switch { TimelineEventKind.CastStart => PresetTriggerKind.CastStart, TimelineEventKind.StatusGain => PresetTriggerKind.StatusGain, TimelineEventKind.Marker => PresetTriggerKind.Marker, _ => PresetTriggerKind.ResolvedCall },
-            SourceBaseId = observed.SourceBaseId,
-            ActionId = observed.Kind == TimelineEventKind.CastStart ? observed.Id : 0,
-            StatusId = observed.Kind == TimelineEventKind.StatusGain ? observed.Id : 0,
-            StatusParam = observed.Kind == TimelineEventKind.StatusGain ? observed.Param : null,
-            MarkerId = observed.Kind == TimelineEventKind.Marker ? observed.Id : 0,
-            ResolvedCallId = observed.CallId,
-            ExpectedResult = observed.Kind == TimelineEventKind.ResolvedCall ? observed.Name : null,
+            PresetTriggerKind.ResolvedCall => "Detected answer",
+            PresetTriggerKind.CastStart => rule.ActionId == 0 ? "Choose mechanic" : "Cast starts",
+            PresetTriggerKind.StatusGain => "Debuff / status appears",
+            PresetTriggerKind.Marker => "Marker appears",
+            _ => $"Phase time: {rule.AtSeconds + rule.OffsetSeconds:0.##}s",
         };
-        target.Rules.Add(rule); SetDraft(target); ruleId = rule.Id; phaseId = phase.Id; dirty = true;
-        notice = "Observed event copied into a detached draft. Check phase, IDs and text, then Save outside combat.";
+        if (UiKit.BeginCombo("When", summary))
+        {
+            var available = draft!.TerritoryId == observedTerritory
+                ? observations.Where(PresetEventBinding.CanBind).Reverse()
+                    .DistinctBy(e => (e.Kind, e.Id, e.SourceBaseId, e.Param, e.CallId, e.Kind == TimelineEventKind.ResolvedCall ? e.Name : ""))
+                    .Take(150).ToArray() : [];
+            if (available.Length == 0) ImGui.TextDisabled("No observations · use Activity or Advanced");
+            foreach (var observed in available)
+                if (ImGui.Selectable(observed.Name + " · " + EventLabel(observed.Kind) + "##bind-" + observed.Sequence))
+                {
+                    PresetEventBinding.TryApply(rule, observed);
+                    ClearNumericInputs(rule.Id); dirty = true;
+                }
+            ImGui.EndCombo();
+        }
+        UiKit.Hint("Choose a mechanic observed in this fight. Its IDs are copied automatically; your message and phase are kept.");
+    }
+
+    private static string TriggerLabel(PresetTriggerKind kind) => kind switch
+    {
+        PresetTriggerKind.CastStart => "Cast starts", PresetTriggerKind.StatusGain => "Status appears",
+        PresetTriggerKind.Marker => "Marker appears", PresetTriggerKind.Timeline => "Phase time",
+        _ => "Detected answer",
+    };
+
+    private static string EventLabel(TimelineEventKind kind) => kind switch
+    {
+        TimelineEventKind.CastStart => "Cast", TimelineEventKind.StatusGain => "Status",
+        TimelineEventKind.Marker => "Marker", _ => "Answer",
+    };
+
+    private void ClearNumericInputs(string owner)
+    {
+        invalidNumbers.RemoveWhere(k => k.StartsWith(owner + "/", StringComparison.Ordinal));
+        foreach (var key in numberInputs.Keys.Where(k => k.StartsWith(owner + "/", StringComparison.Ordinal)).ToArray()) numberInputs.Remove(key);
     }
 
     private void StageImport(string json)
     {
         var imported = PresetCodec.Import(json);
-        SetDraft(imported); dirty = true; notice = "Validated import staged with a new identity. Review and Save to keep it.";
+        SetDraft(imported); dirty = true; notice = "Imported · Save to keep";
     }
 
     private void SetDraft(EncounterPreset preset)
     {
         initialized = true;
-        draft = workspace.DraftCopy(preset); category = draft.Category;
+        sourcePresetId = preset.Id;
+        draft = preset.IsBuiltIn ? PresetFactory.Clone(preset) : workspace.DraftCopy(preset);
+        category = draft.Category;
         phaseId = draft.Phases.FirstOrDefault()?.Id; ruleId = draft.Rules.FirstOrDefault()?.Id;
         if (ruleId != null) phaseId = draft.Rules[0].PhaseId;
         dirty = false; error = null; notice = null; numberInputs.Clear(); invalidNumbers.Clear();
     }
 
-    private void ClearDraft() { draft = null; phaseId = ruleId = null; dirty = false; numberInputs.Clear(); invalidNumbers.Clear(); }
+    private void ClearDraft() { draft = null; sourcePresetId = null; phaseId = ruleId = null; dirty = false; numberInputs.Clear(); invalidNumbers.Clear(); }
 
     private bool CanSwitchDraft()
     {
         if (!dirty) return true;
-        notice = "Unsaved draft kept. Save it or choose Discard draft changes before switching.";
+        notice = "Save or discard your changes first.";
         return false;
     }
 

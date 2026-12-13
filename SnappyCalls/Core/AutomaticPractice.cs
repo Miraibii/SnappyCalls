@@ -57,16 +57,19 @@ internal sealed class AutomaticPracticeLifecycle
 {
     internal PracticeTarget? Target { get; private set; }
     internal int Generation { get; private set; }
+    internal bool UnsupportedScenario { get; private set; }
     private double lastEvidence;
     private bool seenActors;
 
-    internal void Reset() { Target = null; seenActors = false; Generation++; }
+    internal void Reset() { Target = null; seenActors = false; UnsupportedScenario = false; Generation++; }
     internal void Start(PracticeTarget? target, double now)
-    { Target = target; lastEvidence = now; seenActors = false; Generation++; }
+    { Target = target; lastEvidence = now; seenActors = false; UnsupportedScenario = target == null; Generation++; }
 
     internal PracticeTarget? Observe(CombatSnapshot frame, bool allowed)
     {
-        if (!allowed) { if (Target != null) Reset(); return null; }
+        if (!allowed) { if (Target != null || UnsupportedScenario) Reset(); return null; }
+        // An explicitly unknown exercise must not reuse a previous scene's lingering bosses.
+        if (UnsupportedScenario) return null;
         var detected = AutomaticPractice.Detect(frame);
         if (detected != null && (Target == null || detected.Key != Target.Key && !AutomaticPractice.HasContext(Target, frame)))
             Start(detected, frame.TimeSeconds);

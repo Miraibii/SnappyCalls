@@ -1,5 +1,58 @@
 # Changelog
 
+## 0.7.5.0 - 2026-12-13
+
+- Use Start, Presets and Activity as main navigation, with Diagnostics anchored separately below. Enable labelled navigation once; compact mode remains optional.
+- Move recordings, replay, simulator and compatibility settings into collapsed diagnostic sections. Remove tutorial footers, theme marketing text and decorative content backgrounds.
+- Show the actual fight, active preset and automatic AnoMech state. Add End manual session and put fight enable directly in the preset editor.
+- Block stale actor recognition after unsupported exercise announcements; resume after a supported restart or observer reset.
+- Preserve existing combat IDs, six-call UMAD P4 behavior, LC routing and saved presets. Automatic practice coverage has not expanded to arbitrary custom fights.
+- Pass 196 offline test groups. Visual interaction and actual chat delivery still require current-client checks.
+
+## 0.7.4.0 - 2026-12-13
+
+- Simplify the custom Midnight workspace into Start, Presets, Observations and Advanced; move explanatory and technical details behind tooltips and disclosure controls.
+- Edit bundled templates directly as detached personal copies, preserving the original on discard. Keep explicit Save and existing fight/output permissions.
+- Select observed cast/status/marker/computed events and phase anchors by name instead of typing IDs. Preserve message, phase and channel when rebinding a mechanic.
+- Add portable north-up arena diagrams with named circles/rectangles, drag placement, per-rule targets and `{area}` message expansion. These are authored strategy targets, not spatial detection or automatic safe-zone prediction.
+- Pass 194 offline test groups; staged build only. Current-client visual layout and native chat delivery still need in-game verification.
+
+
+## [0.7.3.0] - 2026-12-13
+
+### Changed
+
+* Real UMAD P3 LC defaults to Party-only output through a dedicated paced queue. All eight numbered lines use /p, independent of P4 preset routes. No Yell/Shout or Echo fallback is used in Party mode. Home Party permission, native availability, calibrated markers and roster guards still apply.
+* LC uses a ten-second bounded queue, keeping the existing three-second limit for other callouts. Reset, pause, invalid roster/stream and P4 entry cancel pending LC lines. An optional separator uses the same Party channel.
+* LC text matches the supplied DN Zenith macro spelling: 1A, 2B, 3C and 4D. Geometry and number allocation are unchanged. All 16 macro variants and 128 lines are checked against the supplied reference.
+
+### Added
+
+* Three Party transport/roster tests and one exact-macro reference test. Total 187 groups. Reconstructed windows with simulated native-slot contention retain over three seconds before the first charge for the final numbered line.
+
+AnoMech LC stays Echo-only. Current-client Party delivery and real encounter recognition still require live validation. Simulated queue timing is not a server delivery acknowledgement.
+
+## [0.7.2.0] - 2026-12-13
+
+### Added
+
+* Experimental real UMAD P3 LC Echo adapter using the existing DN/Zenith solver. Requires a fresh pull, calibrated server markers, the observed P3 entry cast (0xC3F7 on BaseId 19504), sequential clone placement and eight living party players.
+* LC number owners are checked against the actual party/player roster. Unknown/foreign owners, missing calibration, marker loss or incomplete parties suppress output. The real adapter does not depend on the simulation-only aura trigger.
+* Six real-adapter regression groups cover three reconstructed position windows with multiple server offsets, preserved lead, no duplicates, foreign roster rejection, missing synchronization, resets and P4 transition. Total 183 groups.
+
+### Changed
+
+* Real P3 LC is enabled by default within the enabled UMAD module, with its own Echo-only switch under Fights & callouts. LC bypasses all preset/shared routing and never sends Party, Yell or Shout. P4 routing is unchanged.
+
+Current-client server position observation and marker delivery remain unverified. Offline fixtures reconstruct placement onset from recorded effects. This does not guarantee live success or handle a dead player's random charge retarget. Loading/reloading during combat waits for a new pull from P1.
+
+## [0.7.1.0] - 2026-12-13
+
+### Changed
+
+* UMAD mixed-channel preset: Tsunami uses Party, Inferno uses Shout, both Gaze calls and Thunder/Ice use Yell. Text, solver timing and section separators are preserved. On first load, the selected UMAD profile receives only those channel changes; text, mute flags, profile identity and other custom rules are preserved. The previous preset file is backed up as Presets.json.bak. Echo/public-channel permissions remain authoritative.
+* Two migration regression groups verify idempotence, JSON roundtrip, retained text/mutes and unrelated rule/fight isolation. Total 177 groups.
+
 ## [0.7.0.0] - 2026-12-13
 
 ### Added
