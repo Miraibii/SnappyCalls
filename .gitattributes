@@ -9,3 +9,8 @@
 *.yaml text eol=lf
 *.png binary
 *.gz binary
+
+# Retired script formats must not contribute to the project's language statistics.
+*.ps1 -linguist-detectable
+*.psm1 -linguist-detectable
+*.psd1 -linguist-detectable
