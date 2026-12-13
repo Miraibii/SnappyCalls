@@ -16,7 +16,7 @@ internal sealed class CombatRecording
     /// <summary>Recording schema version.</summary>
     public int Version { get; set; } = 1;
     /// <summary>Plugin version that captured the snapshots.</summary>
-    public string PluginVersion { get; set; } = "0.6.0.0";
+    public string PluginVersion { get; set; } = "0.7.0.0";
     /// <summary>Source revision used to interpret the AnoMech exercise.</summary>
     public string AnoMechSourceCommit { get; set; } = AnoMechP4Ids.SourceCommit;
     /// <summary>Capture start time in UTC.</summary>

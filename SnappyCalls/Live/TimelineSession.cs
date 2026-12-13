@@ -110,7 +110,7 @@ internal sealed class TimelineSession(Configuration config, PresetWorkspace pres
         PreviewStatus = "Replaying selected preset against observed history; no chat output...";
     }
 
-    internal void ObserveSnapshot(CombatSnapshot supplied, bool isPractice)
+    internal void ObserveSnapshot(CombatSnapshot supplied, bool isPractice, uint? practiceTerritory = null)
     {
         if (!config.TimelineEnabled) return;
         var now = Now();
@@ -118,7 +118,7 @@ internal sealed class TimelineSession(Configuration config, PresetWorkspace pres
         var frame = supplied with
         {
             TimeSeconds = now,
-            Territory = isPractice ? UmadDutyIds.Territory : supplied.Territory,
+            Territory = isPractice ? practiceTerritory ?? UmadDutyIds.Territory : supplied.Territory,
             InCombat = isPractice || supplied.InCombat,
             Lockons = supplied.Lockons.Select(m => m with { TimeSeconds = m.TimeSeconds + delta }).ToArray(),
             RawLockons = supplied.RawLockons.Select(m => m with { TimeSeconds = m.TimeSeconds + delta }).ToArray(),

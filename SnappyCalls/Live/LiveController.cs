@@ -19,6 +19,8 @@ internal sealed class LiveController : IDisposable
 
     internal EncounterState State { get; } = new();
     internal DiagnosticSession Diagnostics { get; }
+    internal AutomaticAnoMechSession AnoMech { get; }
+    internal bool PracticeActive => TestMode || AnoMech.Active;
     internal LimitCutTestSession LimitCut { get; }
     internal RealUmadSession Real { get; }
     internal UltimateSession Ultimates { get; }
@@ -36,6 +38,7 @@ internal sealed class LiveController : IDisposable
         Presets = new(config, saveConfiguration);
         Timeline = new(config, Presets);
         Diagnostics = new(config, Presets, Timeline);
+        AnoMech = new(config, Presets, Timeline);
         LimitCut = new(config);
         output = new(config);
         Real = new(config, Presets, Timeline);
@@ -50,6 +53,7 @@ internal sealed class LiveController : IDisposable
 
     internal void Reset(string reason, bool waitForNextPull = false)
     {
+        AnoMech.Suspend();
         Real.Reset(reason);
         Ultimates.Reset();
         Timeline.Reset();
@@ -130,7 +134,7 @@ internal sealed class LiveController : IDisposable
         try { TickCore(); completed = true; }
         finally
         {
-            if (PresetOutputPolicy.CanFlushCustom(completed, Real.HasPendingOutput || Diagnostics.HasPendingOutput || Ultimates.HasPendingOutput))
+            if (PresetOutputPolicy.CanFlushCustom(completed, Real.HasPendingOutput || Diagnostics.HasPendingOutput || Ultimates.HasPendingOutput || AnoMech.HasPendingOutput))
                 Timeline.FlushCustom();
         }
     }
@@ -141,11 +145,13 @@ internal sealed class LiveController : IDisposable
         Real.PollPendingWork(); Ultimates.PollPendingWork();
         var oldCallerLoaded = Services.PluginInterface.InstalledPlugins.Any(p => p.InternalName == "SnazzyReworked" && p.IsLoaded);
         var mayOutput = config.LiveEnabled && !oldCallerLoaded;
-        Timeline.BeginTick(mayOutput && (Diagnostics.Active || Diagnostics.PendingStart || Real.OwnsDuty),
-            Diagnostics.Active || Diagnostics.PendingStart,
-            mayOutput && (!Real.OwnsDuty || Real.ReadyForCustomOutput || Diagnostics.Active || Diagnostics.PendingStart), Diagnostics.IsReplay || LimitCut.IsReplay, LimitCut.Active || LimitCut.PendingStart);
+        AnoMech.Prepare(TestMode || !mayOutput);
+        Timeline.BeginTick(mayOutput && (Diagnostics.Active || Diagnostics.PendingStart || Real.OwnsDuty || AnoMech.Active),
+            Diagnostics.Active || Diagnostics.PendingStart || AnoMech.Active,
+            mayOutput && (!Real.OwnsDuty || Real.ReadyForCustomOutput || Diagnostics.Active || Diagnostics.PendingStart || AnoMech.Active), Diagnostics.IsReplay || LimitCut.IsReplay, LimitCut.Active || LimitCut.PendingStart || AnoMech.IsLimitCut);
         if (!config.LiveEnabled || oldCallerLoaded)
         {
+            AnoMech.Suspend();
             if (Diagnostics.Active || Diagnostics.PendingStart) Diagnostics.StopAndSave();
             if (LimitCut.Active || LimitCut.PendingStart) LimitCut.StopAndSave();
             Real.Suspend();
@@ -154,6 +160,7 @@ internal sealed class LiveController : IDisposable
             Status = oldCallerLoaded ? "Paused: disable the old SnazzyReworked plugin to prevent duplicate callers" : "All live callouts paused (master switch off)";
             return;
         }
+        AnoMech.Tick();
         Diagnostics.Tick(); LimitCut.Tick();
         if (TestMode)
         {
@@ -163,6 +170,8 @@ internal sealed class LiveController : IDisposable
             Status = Diagnostics.IsReplay ? "REPLAY: stored observations, no chat output" : Diagnostics.Observer.Status;
             return;
         }
+        if (AnoMech.Active)
+        { Real.Suspend(); Ultimates.Suspend(); output.Reset(false); Status = AnoMech.Status; return; }
         Ultimates.Tick();
         if (Ultimates.OwnsDuty) { Real.Suspend(); Status = Ultimates.Status; return; }
         Real.Tick();
@@ -235,11 +244,11 @@ internal sealed class LiveController : IDisposable
     }
 
     /// <summary>Stops diagnostic capture and releases its optional native observation hook.</summary>
-    public void Dispose() { LimitCut.Dispose(); Diagnostics.Dispose(); Real.Dispose(); Ultimates.Dispose(); Timeline.Dispose(); }
+    public void Dispose() { AnoMech.Dispose(); LimitCut.Dispose(); Diagnostics.Dispose(); Real.Dispose(); Ultimates.Dispose(); Timeline.Dispose(); }
 
     internal void OutputOptionsChanged()
     {
-        Real.ClearPendingOutput(); Diagnostics.ClearPendingOutput(); Ultimates.ClearPendingOutput();
+        AnoMech.OptionsChanged(); Real.ClearPendingOutput(); Diagnostics.ClearPendingOutput(); Ultimates.ClearPendingOutput();
         Timeline.OptionsChanged();
         output.Reset(false);
     }

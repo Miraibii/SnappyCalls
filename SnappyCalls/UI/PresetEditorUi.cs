@@ -246,7 +246,7 @@ internal sealed class PresetEditorUi(PresetWorkspace workspace, Action onChanged
             if (UiKit.Button("Create Puddles / Lines / Cones preset"))
             {
                 SetDraft(PresetFactory.MixedChannelUmad()); dirty = true;
-                notice = "New draft: Inferno/Tsunami use Shout, Lightning/Ice use Yell. Review and Save. Enable shared output and preset Yell/Shout permission on Overview for public output.";
+                notice = "New draft: Inferno/Tsunami use Shout, Lightning/Ice use Yell. Review and Save. Enable shared output and preset Yell/Shout permission on Home for public output.";
             }
             ImGui.EndDisabled();
         }

@@ -8,7 +8,7 @@ internal sealed record LimitCutAssignment(int Number, string WaymarkPair, double
 internal sealed class LimitCutRecording
 {
     public int Version { get; set; } = 1;
-    public string PluginVersion { get; set; } = "0.6.0.0";
+    public string PluginVersion { get; set; } = "0.7.0.0";
     public string Kind { get; set; } = "LimitCutPositionTest";
     public string Source { get; set; } = "AnoMech explicit practice";
     public DateTimeOffset StartedUtc { get; set; }

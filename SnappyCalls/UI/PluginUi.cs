@@ -26,7 +26,7 @@ internal sealed partial class PluginUi(Configuration config, LiveController live
 
     internal void Draw()
     {
-        if (InCombat || live.TestMode) simulator = false;
+        if (InCombat || live.PracticeActive) simulator = false;
         if (!Open) wasOpen = false;
         if (Open)
         {
@@ -41,7 +41,8 @@ internal sealed partial class PluginUi(Configuration config, LiveController live
 
     private void DrawPresets()
     {
-        presetEditor.Draw(InCombat || live.TestMode, Services.ClientState.TerritoryType, live.Timeline.TerritoryName);
+        if (live.AnoMech.Active) UiKit.Note("Pause callouts on Home to save preset changes while an AnoMech scene stays open.");
+        presetEditor.Draw(InCombat || live.PracticeActive, live.Timeline.CurrentTerritory, live.Timeline.ObservedTerritoryName);
     }
 
     private void DrawTimeline()
@@ -80,14 +81,14 @@ internal sealed partial class PluginUi(Configuration config, LiveController live
     private void DrawPersonalSettings()
     {
         var support = config.IsSupport;
-        ImGui.BeginDisabled(InCombat || live.TestMode);
+        ImGui.BeginDisabled(InCombat || live.PracticeActive);
         if (UiKit.Toggle("Support (A stack / D spread); otherwise DPS (C / B)", ref support))
         { config.IsSupport = support; simulation.Reset(); reset(); save(); }
         ImGui.EndDisabled();
         var panels = config.ShowPanels;
         if (UiKit.Toggle("Show movable panels", ref panels)) { config.ShowPanels = panels; save(); }
         ImGui.TextWrapped("Drag panel title bars to move them. Positions are saved by ImGui. Closing this window keeps the panels visible.");
-        ImGui.BeginDisabled(InCombat || live.TestMode);
+        ImGui.BeginDisabled(InCombat || live.PracticeActive);
         if (UiKit.Button("Reset live state")) reset();
         ImGui.EndDisabled();
         ImGui.SameLine();
@@ -125,13 +126,13 @@ internal sealed partial class PluginUi(Configuration config, LiveController live
     private void DrawPractice()
     {
         var diagnostics = live.Diagnostics;
-        UiKit.Note("Choose output, Start, then begin AnoMech's Kefka Says exercise. Stop + Save when finished.");
+        UiKit.Note("Optional P4 recording. Automatic callouts already work without recording. Start capture before the exercise, then Stop + Save.");
         if (ImGui.CollapsingHeader("Practice instructions and coverage"))
         {
             ImGui.TextWrapped("1. Update AnoMech to 0.5.3.0 or newer (profile source: 0.5.3.0). Go to an inn and open AnoMech.");
             ImGui.TextWrapped("2. Press Start below BEFORE starting Dancing Mad > P4 > Kefka Says. No EncounterIds.json setup is required for this test.");
             ImGui.TextWrapped("3. Qualifying hints produce early callouts through the selected route. These are stored answers for later mechanics, not instructions to move immediately. Press Stop + Save afterwards.");
-            ImGui.TextWrapped("Normal chat sends only the six group instructions, using Ice for Blizzard. No delayed reminders, personal debuffs, charge or mystery callouts. Section separators are configured on Overview.");
+            ImGui.TextWrapped("Normal chat sends only the six group instructions, using Ice for Blizzard. No delayed reminders, personal debuffs, charge or mystery callouts. Section separators are configured on Home.");
             ImGui.TextWrapped("Raw observations are available in the trace below and are not sent to chat.");
         }
         ImGui.BeginDisabled(diagnostics.Active || diagnostics.PendingStart || diagnostics.Busy || live.LimitCut.Active || live.LimitCut.PendingStart || live.LimitCut.Busy);
@@ -139,7 +140,7 @@ internal sealed partial class PluginUi(Configuration config, LiveController live
         ImGui.SameLine();
         if (UiKit.Radio("Practice shared chat (Party default)", config.AnoMechPartyChat)) { config.AnoMechPartyChat = true; config.NativeCommands = true; save(); }
         ImGui.TextWrapped("Shared output uses Party by default; permitted preset Yell/Shout rules use their selected channels. Select this before Start; leave it off for local-only practice. Shared requests are spaced by at least 1.1 seconds.");
-        if (UiKit.Button("Start AnoMech Test")) { simulator = false; live.StartAnoTest(); }
+        if (UiKit.Button("Start P4 recording")) { simulator = false; live.StartAnoTest(); }
         ImGui.EndDisabled();
         ImGui.SameLine();
         ImGui.BeginDisabled(!diagnostics.Active || diagnostics.Busy);
@@ -174,7 +175,7 @@ internal sealed partial class PluginUi(Configuration config, LiveController live
 
     private void DrawSimulator()
     {
-        ImGui.BeginDisabled(InCombat || live.TestMode);
+        ImGui.BeginDisabled(InCombat || live.PracticeActive);
         if (UiKit.Toggle("Enable isolated simulator", ref simulator)) simulation.Reset();
         if (UiKit.Button("Reset simulator")) simulation.Reset();
         ImGui.TextWrapped("Manual triggers only work here, or via /snappycalls sim <trigger>, while the simulator is enabled outside combat.");

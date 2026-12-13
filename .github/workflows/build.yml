@@ -26,12 +26,11 @@ jobs:
         uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
-      - name: Restore, build, test and verify package
-        shell: pwsh
-        run: ./scripts/Build.ps1 -DownloadDalamud
-      - name: Test release packaging rules
-        shell: pwsh
-        run: ./scripts/Test-Publishing.ps1 -ArchivePath artifacts/latest.zip
+      - name: Build, test and verify release package
+        shell: bash
+        run: |
+          dotnet restore tools/ReleaseBuilder --locked-mode
+          dotnet run --project tools/ReleaseBuilder --no-restore -- --download
       - name: Upload verified artifacts
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:

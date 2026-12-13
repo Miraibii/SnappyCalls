@@ -22,6 +22,9 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Records the one-time migration to hidden personal panels. Users may re-enable them afterwards.</summary>
     public bool ChatOnlyLayoutApplied { get; set; }
 
+    /// <summary>Automatically observes supported AnoMech exercises without starting a recording.</summary>
+    public bool AutoAnoMech { get; set; } = true;
+
     /// <summary>Explicitly sends live AnoMech practice callouts to an actual party. Replay never sends chat.</summary>
     public bool AnoMechPartyChat { get; set; }
 

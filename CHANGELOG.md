@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.7.0.0] - 2026-12-13
+
+### Added
+
+* Automatic AnoMech observation, enabled by default. Supported exercises no longer require Start Test or recording. Local scenario-start messages and simulated actor evidence select the existing UMAD P4, P3 LC or Ultimate basic-cast observer.
+* Automatic reset on announced restarts, supported scenario changes and lost simulation context. Manual recordings/replay take exclusive ownership. A server duty never uses the automatic practice path.
+* Nine regression groups for scenario mapping, client-combat-independent recognition, all six pack scopes, repeated runs, lost context, LC aura gating and six-call captured P4 replays. Total 175 groups.
+
+### Changed
+
+* Replaced published PowerShell build scripts with a C# release builder. GitHub workflows keep build/test/package validation without PowerShell files.
+* Four navigation sections: Home, Fights & callouts, Timeline and Tools. Fight selection displays one detailed fight; preset editing stays in the same section.
+* Home provides one Echo/Party choice for real fights and automatic practice, a clear current status and six recent calls. Existing saved route choices are preserved until a route is selected.
+* Recording, replay, simulator and diagnostics are optional tools. Appearance and public-channel options are collapsed on Home. Midnight remains the only theme.
+* The practice timeline uses the recognized fight territory instead of always identifying practice as UMAD.
+
+Automatic practice uses existing supported rules, not a complete solver for every AnoMech scenario. P3 LC remains Echo-only; real-duty LC is not enabled. Current-client automatic detection, layout and native chat delivery still need in-game validation.
+
 ## [0.6.0.0] - 2026-12-12
 
 ### Added

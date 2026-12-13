@@ -2,7 +2,7 @@
 
 ## Scope and evidence
 
-SnappyCalls 0.6.0.0 contains one dedicated UMAD P4 observer and six basic-cast packs. These are separate observation paths with shared output-selection rules. Basic packs announce named, source-reviewed mechanics; they do not infer player positions, assignment priority or a complete fight phase machine. Every current encounter remains unverified on the real server through this plugin.
+SnappyCalls 0.7.0.0 contains one dedicated UMAD P4 observer and six basic-cast packs. These are separate observation paths with shared output-selection rules. Basic packs announce named, source-reviewed mechanics; they do not infer player positions, assignment priority or a complete fight phase machine. Every current encounter remains unverified on the real server through this plugin.
 
 The original SnazzyP4 reference was inspected at `4a3c59cf2956134017ee9615a4b168f80020a2a0`. Its support/DPS resolutions, P4 text and final inversion rules informed the original independent implementation. No source files or assets were copied. The user's historical `[0.1.1]` annotations were not treated as an upstream git tag.
 
@@ -117,7 +117,7 @@ Before-entry loading and repeated-pull behavior are reviewed in `RealUmadSession
 
 **Built:** solution and plugin build against the installed API 15 with 0 warnings / 0 errors.
 
-**Automatically tested:** 166 groups link production pure-core sources, including legacy/profile migration, sanitized AnoMech/real duty captures, six-call truth and timing, generic actor/action scopes, presets/import/storage/overrides, timeline boundaries, phase anchors, silent preview, duplicates, output policy, reset clocks and shared-budget queue priority.
+**Automatically tested:** 175 groups link production pure-core sources, including legacy/profile migration, sanitized AnoMech/real duty captures, six-call truth and timing, generic actor/action scopes, presets/import/storage/overrides, timeline boundaries, phase anchors, silent preview, duplicates, output policy, reset clocks and shared-budget queue priority.
 
 **Runtime tested by user:** prior-name UI and AnoMech observation/captures. The newly renamed plugin and all new packs have not been runtime-tested. The claimed latest Party run had no new saved file available at inspection.
 
@@ -157,7 +157,7 @@ LC frame and file bounds are validated before replay. A lost marker stream is re
 
 ## GitHub build and publication
 
-`global.json` selects .NET 10 with stable feature-band roll-forward. `Directory.Build.props` enables package locks for all projects; `NuGet.Config` uses the public NuGet feed. SDK 15 remains pinned in the plugin project. Normal `scripts/Build.ps1` uses the local Dalamud installation; `-DownloadDalamud` downloads the official moving development archive into a new ignored cache directory and points `DALAMUD_HOME` there for restore/build only. The previous environment value is restored afterward. No generated client libraries are committed or bundled.
+`global.json` selects .NET 10 with stable feature-band roll-forward. `Directory.Build.props` enables package locks for all projects; `NuGet.Config` uses the public NuGet feed. SDK 15 remains pinned in the plugin project. Normal `tools/ReleaseBuilder` uses the local Dalamud installation; `-DownloadDalamud` downloads the official moving development archive into a new ignored cache directory and points `DALAMUD_HOME` there for restore/build only. The previous environment value is restored afterward. No generated client libraries are committed or bundled.
 
 Build.ps1 validates source version/identity, rejects a mismatched release tag before network/build operations, restores in locked mode, builds Release and executes the regression program. Verify-Package.ps1 checks exact root entries, bounded sizes, manifest/API identity and actual DLL assembly name/version. Build output includes SHA-256 checksums, reference hash metadata and changelog-derived release notes. The public index is generated only when a validated GitHub owner/repository identifier is available; local builds cannot retain an earlier generated index accidentally.
 
@@ -166,3 +166,23 @@ Build.ps1 validates source version/identity, rejects a mismatched release tag be
 GitHub's build workflow has read-only repository permission and uploads artifacts. The release workflow repeats build/tests, then a separate job with contents-write permission downloads only those artifacts and creates a draft using GitHub CLI. It does not publish automatically. Official actions are pinned to verified commit SHAs; checkout credentials are not persisted, and no pull-request-target or untrusted workflow-run publication path is used. Hosted execution remains Unverified until first upload. Local verification ran against installed and freshly downloaded Dalamud references, plus eight adverse-input packaging checks and actionlint workflow syntax validation.
 
 The root Git repository is initialized on main without a commit, remote or push. GitHub Desktop owns the initial commit/publication. Ignore rules keep local agent instructions, caches, build outputs, work backups, personal recordings and credentials out of the publication file list. MIT LICENSE and source-controlled package locks are included. No game/runtime behavior changed for this publication preparation.
+
+
+## Automatic practice (0.7)
+
+`AutomaticAnoMechSession.Prepare` runs before timeline ownership is chosen. It arms the existing read-only marker hook while AnoMech is loaded outside a bound server duty. The chat callback copies only bounded local SystemMessage announcements through an atomic mailbox; it never changes native state or sends commands. Start text maps the supported zone/scenario. Reserved simulated NPC IDs with known boss/action/status evidence provide a fallback. AnoMech being loaded alone is insufficient to identify a scenario. No IPC contract or reflection into AnoMech is assumed.
+
+Source reference: [AnoMech d3a0bdf](https://github.com/anomek/AnoMech/tree/d3a0bdf68f92c47ea03a8d2e4aebaefb7790e6d5), `Core/Game/ScenarioSession.cs`, `Core/Scenarios/IScenario.cs` and `Core/Native/Implementations/BattleCharas.cs`. Observed message/actor contracts may change in later AnoMech versions. No AnoMech source is embedded.
+
+`AutomaticPracticeLifecycle` assigns each announced run a new generation, even when client territory, actors and InCombat are unchanged. Missing actors expire ownership. LC aura loss re-arms LC separately. Preparing a generation clears old solver/queue/timeline state. The Update step uses the existing six-call P4 solver, basic cast observer or LC position observer. Practice frames carry the recognized encounter territory and an explicit practice combat clock; the client may still report its inn territory and InCombat=false. The server-duty adapters retain their existing polling and calibration rules.
+
+Manual P4/LC recording and replay suspend automatic practice. Disabling the master/automatic switch, unloading AnoMech, logging out or entering a server duty clears queued messages and removes its hook. Echo/Party selection on Home updates the existing route fields together. An existing mixed configuration is not silently rewritten. Native output still requires actual server party membership, the native bridge and shared pacing. LC output remains local Echo. Preset preferences never override those permissions. Replay sends no chat.
+
+Automatic observation does not save continuous recordings. Tools retains explicit bounded capture and silent replay. Loading halfway through P4 waits for a new opening cast. Missing marker evidence suppresses final answers; unknown scenarios do not gain inferred mechanics. Basic packs need to be enabled and cover only their listed actor/action rules. Current-client automatic detection, native chat delivery and the new layout remain unverified in game.
+
+The UI retains the Epithet-derived custom Midnight shell. Its four visible destinations are Home, Fights & callouts, Timeline and Tools; the previous Presets/Help destinations route into fight editing/tools. Nine additional pure-core regression groups exercise the automatic lifecycle and recorded six-call preservation. Hosted builds and live UI execution are separate from these checks.
+
+
+## Build implementation
+
+Version 0.7 replaces the published PowerShell build scripts with `tools/ReleaseBuilder`, a dependency-free .NET 10 console program. It performs locked restore, Release build, the 175 regression groups, strict ZIP/assembly checks and negative package checks. It generates the repository index and release assets. GitHub workflows invoke it through Bash; no PowerShell files are published. Retired scripts remain local and ignored.
