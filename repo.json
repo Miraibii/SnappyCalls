@@ -22,9 +22,9 @@
     "Punchline": "Fight presets, custom callouts and a live event timeline.",
     "AcceptsFeedback": true,
     "RepoUrl": "https://github.com/Miraibii/SnappyCalls",
-    "DownloadLinkInstall": "https://github.com/Miraibii/SnappyCalls/releases/download/v0.8.19.0/latest.zip",
-    "DownloadLinkUpdate": "https://github.com/Miraibii/SnappyCalls/releases/download/v0.8.19.0/latest.zip",
-    "DownloadLinkTesting": "https://github.com/Miraibii/SnappyCalls/releases/download/v0.8.19.0/latest.zip",
+    "DownloadLinkInstall": "https://github.com/Miraibii/SnappyCalls/releases/download/SnappyCalls/latest.zip",
+    "DownloadLinkUpdate": "https://github.com/Miraibii/SnappyCalls/releases/download/SnappyCalls/latest.zip",
+    "DownloadLinkTesting": "https://github.com/Miraibii/SnappyCalls/releases/download/SnappyCalls/latest.zip",
     "LastUpdate": 1797707612,
     "DownloadCount": 0
   }
