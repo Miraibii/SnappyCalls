@@ -4,7 +4,7 @@
     "Name": "SnappyCalls",
     "InternalName": "SnappyCalls",
     "AssemblyVersion": "0.8.18.0",
-    "Description": "Chat callouts with editable fight and phase presets, arena targets and JSON sharing. Recognizes supported AnoMech exercises automatically. Open /snappycalls to open the Plugin.",
+    "Description": "Chat callouts with editable fight and phase presets, arena targets and JSON sharing. Recognizes supported AnoMech exercises automatically.",
     "ApplicableVersion": "any",
     "Tags": [
       "callouts",
