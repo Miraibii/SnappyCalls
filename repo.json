@@ -1,10 +1,10 @@
 [
   {
-    "Author": "SnappyCalls contributors",
+    "Author": "Miraibee",
     "Name": "SnappyCalls",
     "InternalName": "SnappyCalls",
-    "AssemblyVersion": "0.7.5.0",
-    "Description": "Chat callouts with editable fight and phase presets, arena targets and JSON sharing. Recognizes supported AnoMech exercises automatically. Open /snappycalls to choose Echo or Party and manage presets.",
+    "AssemblyVersion": "0.8.18.0",
+    "Description": "Chat callouts with editable fight and phase presets, arena targets and JSON sharing. Recognizes supported AnoMech exercises automatically. Open /snappycalls to open the Plugin.",
     "ApplicableVersion": "any",
     "Tags": [
       "callouts",
@@ -22,10 +22,10 @@
     "Punchline": "Fight presets, custom callouts and a live event timeline.",
     "AcceptsFeedback": true,
     "RepoUrl": "https://github.com/Miraibii/SnappyCalls",
-    "DownloadLinkInstall": "https://github.com/Miraibii/SnappyCalls/releases/download/v0.7.5.0/latest.zip",
-    "DownloadLinkUpdate": "https://github.com/Miraibii/SnappyCalls/releases/download/v0.7.5.0/latest.zip",
-    "DownloadLinkTesting": "https://github.com/Miraibii/SnappyCalls/releases/download/v0.7.5.0/latest.zip",
-    "LastUpdate": 1797181121,
+    "DownloadLinkInstall": "https://github.com/Miraibii/SnappyCalls/releases/download/v0.8.18.0/latest.zip",
+    "DownloadLinkUpdate": "https://github.com/Miraibii/SnappyCalls/releases/download/v0.8.18.0/latest.zip",
+    "DownloadLinkTesting": "https://github.com/Miraibii/SnappyCalls/releases/download/v0.8.18.0/latest.zip",
+    "LastUpdate": 1797705189,
     "DownloadCount": 0
   }
 ]
